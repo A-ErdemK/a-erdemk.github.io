@@ -9,16 +9,21 @@ Chaque projet est un petit monde en 3D. On passe de l'un à l'autre avec la mole
 | Fichier | Rôle |
 | --- | --- |
 | `index.html` | Tout le contenu : les neuf étapes et les fiches |
-| `assets/js/site.js` | La visite : gestes, clavier, fiches, légendes, finesse de l'image |
+| `assets/js/site.js` | La visite : gestes, clavier, fiches, légendes |
+| `assets/js/ressort.js` | Le mouvement entre deux étapes |
 | `assets/js/demos.js` | Les démos à essayer dans les fiches |
 | `assets/js/data.js` | Les données réelles des démos |
+| `assets/js/scene/atelier.js` | Le fil séparé où travaille la 3D |
+| `assets/js/scene/moteur.js` | Le moteur : construction des mondes, images, finesse |
 | `assets/js/scene/stage.js` | Le rendu : ombres, lissage, outils de géométrie |
 | `assets/js/scene/matiere.js` | Les matières, le ciel et les nuages |
 | `assets/js/scene/objets.js`, `voiture.js` | Les objets posés sur les mondes |
 | `assets/js/scene/mondes.js` | La Terre, les sept mondes et la caméra |
 | `assets/img/etapes/` | Une image fixe par étape, en version large et téléphone |
 
-Les mondes sont construits en code, sans modèle 3D à télécharger. La finesse de l'image s'adapte à la carte graphique du visiteur. L'image fixe de l'étape s'affiche pendant le chargement, ou à la place de la 3D si le navigateur ne la gère pas. Sans JavaScript, la page se lit de haut en bas.
+Les mondes sont construits en code, sans modèle 3D à télécharger. Toute la 3D tourne dans un Web Worker avec OffscreenCanvas : la page répond toujours, même pendant la construction. La Terre est prête en premier, les autres mondes se bâtissent ensuite, un petit morceau après chaque image. Si le navigateur ne permet pas ce fil séparé, le même moteur tourne dans la page.
+
+L'image est calculée à la définition réelle de l'écran, un peu moins pendant les déplacements si la carte graphique peine. L'image fixe de l'étape s'affiche pendant le chargement, ou à la place de la 3D si l'appareil n'a pas de quoi la dessiner. Sans JavaScript, la page se lit de haut en bas.
 
 ## Démos
 

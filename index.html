@@ -23,20 +23,23 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#7fa9c8" />
     <link rel="icon" href="assets/img/icone.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="assets/img/icone.png" />
     <link rel="preload" href="assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="assets/css/style.css" />
     <script>
       document.documentElement.classList.add("js");
     </script>
-    <script type="importmap">
-      { "imports": { "three": "./assets/vendor/three/three.module.min.js", "three/addons/": "./assets/vendor/three/" } }
+    <link rel="modulepreload" href="assets/js/ressort.js" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Person",
+        "name": "Erdem Kurac",
+        "jobTitle": "Développeur",
+        "url": "https://a-erdemk.github.io/",
+        "sameAs": ["https://github.com/A-ErdemK", "https://www.linkedin.com/in/erdem-kurac/"]
+      }
     </script>
-    <link rel="modulepreload" href="assets/vendor/three/three.module.min.js" />
-    <link rel="modulepreload" href="assets/js/scene/stage.js" />
-    <link rel="modulepreload" href="assets/js/scene/matiere.js" />
-    <link rel="modulepreload" href="assets/js/scene/objets.js" />
-    <link rel="modulepreload" href="assets/js/scene/voiture.js" />
-    <link rel="modulepreload" href="assets/js/scene/mondes.js" />
   </head>
   <body>
     <a class="saut" href="#projets">Aller à la liste des projets</a>
@@ -44,8 +47,21 @@
       <canvas id="scene" aria-hidden="true"></canvas>
       <picture
         ><source media="(max-aspect-ratio: 9/10)" srcset="assets/img/etapes/0-t.webp" />
-        <img class="affiche" src="assets/img/etapes/0.webp" width="1600" height="890" alt="" fetchpriority="high"
+        <img class="affiche" src="assets/img/etapes/0.webp" width="2112" height="880" alt="" fetchpriority="high"
       /></picture>
+      <script>
+        // La Terre bouge dès l'ouverture : un court film du même monde, le temps que la 3D prenne le relais
+        if (!matchMedia("(prefers-reduced-motion: reduce)").matches && !navigator.connection?.saveData) {
+          const film = document.createElement("video");
+          film.className = "affiche film";
+          film.muted = film.playsInline = true;
+          film.preload = "auto";
+          film.setAttribute("aria-hidden", "true");
+          film.src = `assets/img/terre-${matchMedia("(max-aspect-ratio: 9/10)").matches ? "telephone" : "large"}.mp4`;
+          document.currentScript.before(film);
+          film.play().catch(() => film.remove());
+        }
+      </script>
       <div class="voile"></div>
       <header class="tete">
         <a class="nom" href="#">Erdem Kurac</a>
@@ -132,7 +148,7 @@
             <a class="b" href="#bot">Voir le projet</a><button class="b creux" type="button" data-pas="1">Me contacter</button>
           </div>
         </section>
-        <section class="etape" data-contact aria-label="Contact">
+        <section class="etape" id="contact" data-contact aria-label="Contact">
           <h2>On en parle ?</h2>
           <p>Je cherche un stage de fin d’études de développeur, dès le 15 février 2027, pour 16 semaines minimum.</p>
           <p class="mail">

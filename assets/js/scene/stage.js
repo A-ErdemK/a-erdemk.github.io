@@ -1,11 +1,8 @@
 // Socle commun aux scènes : rendu, ombres de contact, profondeur de champ, outils de géométrie.
-import * as THREE from "three";
-import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
-import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
-import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
-import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
-import { FullScreenQuad } from "three/addons/postprocessing/Pass.js";
-import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
+import * as THREE from "../../vendor/three/three.module.min.js";
+import { UnrealBloomPass } from "../../vendor/three/postprocessing/UnrealBloomPass.js";
+import { FullScreenQuad } from "../../vendor/three/postprocessing/Pass.js";
+import { mergeVertices } from "../../vendor/three/utils/BufferGeometryUtils.js";
 export { mergeVertices };
 
 export { THREE };
@@ -22,10 +19,28 @@ export function rng(seed = 1) {
   return () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296;
 }
 
-export function canvasTex(w, h, draw, { srgb = true, repeat } = {}) {
+// Une image de travail, dans la page comme dans un fil séparé
+export function toile(w, h) {
+  if (typeof document === "undefined") return new OffscreenCanvas(w, h);
   const c = document.createElement("canvas");
   c.width = w;
   c.height = h;
+  return c;
+}
+export async function lireImage(url, options) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`Image absente : ${url}`);
+  return createImageBitmap(await r.blob(), options);
+}
+export async function texture(url) {
+  const t = new THREE.Texture(await lireImage(url, { imageOrientation: "flipY", premultiplyAlpha: "none", colorSpaceConversion: "none" }));
+  t.flipY = false;
+  t.needsUpdate = true;
+  return t;
+}
+
+export function canvasTex(w, h, draw, { srgb = true, repeat } = {}) {
+  const c = toile(w, h);
   draw(c.getContext("2d"), w, h);
   const t = new THREE.CanvasTexture(c);
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
@@ -133,59 +148,68 @@ export const extrude = (shape, depth, bevel = 0.02, curveSegments = 24) =>
     curveSegments,
   });
 
-// Reflets : de grandes boîtes à lumière, comme en photo de produit
-export function studioEnv(renderer, boxes, ambient = 0x101014) {
-  const s = new THREE.Scene();
-  s.background = new THREE.Color(ambient);
-  for (const [x, y, z, w, h, color, power] of boxes) {
-    const m = new THREE.Mesh(
-      new THREE.PlaneGeometry(w, h),
-      new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(power), side: THREE.DoubleSide }),
-    );
-    m.position.set(x, y, z);
-    m.lookAt(0, 0, 0);
-    s.add(m);
-  }
-  const g = new THREE.PMREMGenerator(renderer),
-    t = g.fromScene(s, 0.02).texture;
-  g.dispose();
-  return t;
-}
-
 // ---- Construction par accumulation : des milliers de petites pièces, un seul appel de dessin ----
 const _m = new THREE.Matrix4(),
   _q = new THREE.Quaternion(),
   _e = new THREE.Euler(),
   _c = new THREE.Color(),
   _v = new THREE.Vector3();
-const PLAT = new WeakMap(); // chaque forme n'est dépliée qu'une fois
-const plat = (geo) => {
-  let q = PLAT.get(geo);
-  if (!q) {
-    const p = geo.attributes.position.array,
-      n = geo.attributes.normal.array,
-      ix = geo.index?.array;
-    if (ix) {
-      q = { p: new Float32Array(ix.length * 3), n: new Float32Array(ix.length * 3) };
-      for (let i = 0; i < ix.length; i++)
-        for (let k = 0; k < 3; k++) {
-          q.p[i * 3 + k] = p[ix[i] * 3 + k];
-          q.n[i * 3 + k] = n[ix[i] * 3 + k];
-        }
-    } else q = { p, n };
-    PLAT.set(geo, q);
-  }
+const SUITE = new WeakMap(); // les formes sans index : un point après l'autre
+const ordre = (geo) => {
+  if (geo.index) return geo.index.array;
+  let q = SUITE.get(geo);
+  if (!q) SUITE.set(geo, (q = Uint32Array.from({ length: geo.attributes.position.count }, (_, i) => i)));
   return q;
 };
-const _nm = new THREE.Matrix3(),
-  pause = () => new Promise((r) => setTimeout(r));
-export { pause };
+const _nm = new THREE.Matrix3();
+
+// Le travail long est découpé en tranches de quelques millièmes de seconde.
+// Tant que rien n'est à l'écran, elles s'enchaînent. Ensuite, chacune attend son tour derrière une image : le mouvement passe d'abord.
+const canal = new MessageChannel();
+const attente = [];
+let debut = 0,
+  duree = 12,
+  cale = false,
+  secours = 0;
+canal.port1.onmessage = () => {
+  clearTimeout(secours);
+  debut = performance.now();
+  attente.splice(0).forEach((r) => r());
+};
+const suite = () => canal.port2.postMessage(0);
+export const pause = () =>
+  new Promise((r) => {
+    attente.push(r);
+    clearTimeout(secours);
+    if (cale) secours = setTimeout(suite, 400);
+    else suite();
+  });
+export const souffle = () => (performance.now() - debut < duree ? undefined : pause());
+// un premier monde est prêt : désormais, le travail attend derrière les images
+export const ceder = () => {
+  cale = true;
+};
+// une image vient d'être envoyée : le travail en attente a droit à une tranche
+export function tranche(ms) {
+  duree = ms;
+  if (attente.length) suite();
+}
+
+// Tout est rangé serré : normales, couleurs et origines sur 16 bits, matières sur 8. Deux fois moins à envoyer.
+const LOTS = [
+  ["P", Float32Array, 3], // position
+  ["N", Int16Array, 4], // normale
+  ["C", Uint16Array, 4], // couleur
+  ["A", Int16Array, 4], // origine de la pousse, et son retard
+  ["X", Uint8Array, 4], // matière : rugosité, métal, relief, type
+];
+export const LOIN = 16; // les origines tiennent entre -16 et 16
 export class Build {
   static matiere = null;
   constructor() {
     this.x = Build.matiere;
-    this.n = 0;
-    this.cap = 0;
+    this.n = this.cap = 0;
+    this.k = this.capI = 0;
     this.M = new THREE.Matrix4();
     this.pivot = V(0, 0, 0);
     this.delay = 0;
@@ -197,123 +221,99 @@ export class Build {
     this.delay = delay;
     return this;
   }
-  grandir(n) {
-    if (n <= this.cap) return;
-    const c = (this.cap = Math.max(n, this.cap * 2, 24000));
-    for (const [k, w] of [["P", 3], ["N", 3], ["C", 3], ["A", 3], ["D", 1], ...(this.x ? [["X", 4]] : [])]) {
-      const a = new Float32Array(c * w);
-      if (this.n) a.set(this[k].subarray(0, this.n * w));
-      this[k] = a;
+  grandir(n, k) {
+    if (n > this.cap) {
+      const c = (this.cap = Math.max(n, this.cap * 2, 6000));
+      for (const [q, Type, w] of LOTS) {
+        const a = new Type(c * w);
+        if (this.n) a.set(this[q].subarray(0, this.n * w));
+        this[q] = a;
+      }
+    }
+    if (k > this.capI) {
+      const a = new Uint32Array((this.capI = Math.max(k, this.capI * 2, 24000)));
+      if (this.k) a.set(this.I.subarray(0, this.k));
+      this.I = a;
     }
   }
   add(geo, color, p = [0, 0, 0], r = [0, 0, 0], s = 1) {
-    const g = plat(geo),
-      m = g.p.length / 3;
-    this.grandir(this.n + m);
+    const G = geo.attributes.position.array,
+      Hn = geo.attributes.normal.array,
+      J = ordre(geo),
+      m = G.length / 3,
+      n0 = this.n,
+      k0 = this.k;
+    this.grandir(n0 + m, k0 + J.length);
     _m.compose(_v.set(...p), _q.setFromEuler(_e.set(...r)), Array.isArray(s) ? V(...s) : V(s, s, s)).premultiply(this.M);
     _nm.getNormalMatrix(_m);
     const q = this.x?.(color);
     if (!q) _c.set(color);
     const a = _m.elements,
       b = _nm.elements,
-      { P, N, C, A, D, X, pivot: v, delay } = this,
-      G = g.p,
-      H = g.n,
-      cr = q ? q[0] : _c.r,
-      cg = q ? q[1] : _c.g,
-      cb = q ? q[2] : _c.b;
-    if (q)
-      for (let i = this.n * 4, e = i + m * 4; i < e; i += 4) {
-        X[i] = q[3];
-        X[i + 1] = q[4];
-        X[i + 2] = q[5];
-        X[i + 3] = q[6];
-      }
-    for (let i = 0, o = this.n * 3, d = this.n; i < m * 3; i += 3, o += 3, d++) {
+      { P, N, C, A, X, I, pivot: v } = this,
+      seize = (c) => Math.min(65535, Math.round(c * 65535)),
+      huit = (c) => Math.min(255, Math.round(c * 255)),
+      cr = seize(q ? q[0] : _c.r),
+      cg = seize(q ? q[1] : _c.g),
+      cb = seize(q ? q[2] : _c.b),
+      ax = (v.x / LOIN) * 32767,
+      ay = (v.y / LOIN) * 32767,
+      az = (v.z / LOIN) * 32767,
+      aw = this.delay * 32767,
+      [x0, x1, x2, x3] = q ? [huit(q[3]), huit(q[4]), huit(q[5] / 4), huit(q[6] / 16)] : [0, 0, 0, 0];
+    for (let i = 0, d = n0; d < n0 + m; i += 3, d++) {
       const x = G[i],
         y = G[i + 1],
         z = G[i + 2],
-        nx = H[i],
-        ny = H[i + 1],
-        nz = H[i + 2];
+        nx = Hn[i],
+        ny = Hn[i + 1],
+        nz = Hn[i + 2],
+        o = d * 3,
+        w = d * 4;
       P[o] = a[0] * x + a[4] * y + a[8] * z + a[12];
       P[o + 1] = a[1] * x + a[5] * y + a[9] * z + a[13];
       P[o + 2] = a[2] * x + a[6] * y + a[10] * z + a[14];
       const ux = b[0] * nx + b[3] * ny + b[6] * nz,
         uy = b[1] * nx + b[4] * ny + b[7] * nz,
         uz = b[2] * nx + b[5] * ny + b[8] * nz,
-        l = 1 / (Math.sqrt(ux * ux + uy * uy + uz * uz) || 1);
-      N[o] = ux * l;
-      N[o + 1] = uy * l;
-      N[o + 2] = uz * l;
-      C[o] = cr;
-      C[o + 1] = cg;
-      C[o + 2] = cb;
-      A[o] = v.x;
-      A[o + 1] = v.y;
-      A[o + 2] = v.z;
-      D[d] = delay;
+        l = 32767 / (Math.sqrt(ux * ux + uy * uy + uz * uz) || 1);
+      N[w] = ux * l;
+      N[w + 1] = uy * l;
+      N[w + 2] = uz * l;
+      C[w] = cr;
+      C[w + 1] = cg;
+      C[w + 2] = cb;
+      C[w + 3] = 65535;
+      A[w] = ax;
+      A[w + 1] = ay;
+      A[w + 2] = az;
+      A[w + 3] = aw;
+      X[w] = x0;
+      X[w + 1] = x1;
+      X[w + 2] = x2;
+      X[w + 3] = x3;
     }
+    for (let i = 0; i < J.length; i++) I[k0 + i] = J[i] + n0;
     this.n += m;
+    this.k += J.length;
     return this;
   }
-  fin() {
-    this.P = this.N = this.C = this.A = this.D = this.X = null;
-    this.n = this.cap = 0;
-  }
-  // même chose, découpé en tronçons le long de z : seuls ceux qu'on voit sont dessinés
-  split(mat, parent, size) {
-    const bins = new Map();
-    for (let i = 0; i < this.n * 3; i += 9) {
-      const k = Math.floor((this.P[i + 2] + this.P[i + 5] + this.P[i + 8]) / 3 / size);
-      let b = bins.get(k);
-      if (!b) bins.set(k, (b = []));
-      b.push(i);
-    }
-    const out = [];
-    for (const list of bins.values()) {
-      const mk = (S) => {
-          const a = new Float32Array(list.length * 9);
-          list.forEach((i, n) => {
-            for (let q = 0; q < 9; q++) a[n * 9 + q] = S[i + q];
-          });
-          return new THREE.BufferAttribute(a, 3);
-        },
-        g = new THREE.BufferGeometry();
-      g.setAttribute("position", mk(this.P));
-      g.setAttribute("normal", mk(this.N));
-      g.setAttribute("color", mk(this.C));
-      if (this.x) {
-        const a = new Float32Array(list.length * 12);
-        list.forEach((i, n) => {
-          for (let q = 0; q < 12; q++) a[n * 12 + q] = this.X[(i / 3) * 4 + q];
-        });
-        g.setAttribute("aM", new THREE.BufferAttribute(a, 4));
-      }
-      const m = new THREE.Mesh(g, mat);
-      m.castShadow = m.receiveShadow = true;
-      parent?.add(m);
-      out.push(m);
-    }
-    this.fin();
-    return out;
-  }
   mesh(mat, parent) {
+    this.grandir(1, 1);
     const g = new THREE.BufferGeometry(),
-      f = (a, n) => new THREE.BufferAttribute(a.slice(0, this.n * n), n);
-    if (!this.n) this.grandir(1);
-    g.setAttribute("position", f(this.P, 3));
-    g.setAttribute("normal", f(this.N, 3));
-    g.setAttribute("color", f(this.C, 3));
-    if (this.x) g.setAttribute("aM", f(this.X, 4));
-    if (mat.userData.grow) {
-      g.setAttribute("aP", f(this.A, 3));
-      g.setAttribute("aD", f(this.D, 1));
-    }
+      pose = (nom, q, w) => g.setAttribute(nom, new THREE.BufferAttribute(this[q].slice(0, this.n * w), w, q !== "P"));
+    pose("position", "P", 3);
+    pose("normal", "N", 4);
+    pose("color", "C", 4);
+    if (this.x) pose("aM", "X", 4);
+    if (mat.userData.grow) pose("aP", "A", 4);
+    g.setIndex(new THREE.BufferAttribute(this.n < 65535 ? Uint16Array.from(this.I.subarray(0, this.k)) : this.I.slice(0, this.k), 1));
     const m = new THREE.Mesh(g, mat);
     m.castShadow = m.receiveShadow = true;
     if (mat.userData.depth) m.customDepthMaterial = mat.userData.depth;
-    this.fin();
+    for (const [q] of LOTS) this[q] = null;
+    this.I = null;
+    this.n = this.cap = this.k = this.capI = 0;
     parent?.add(m);
     return m;
   }
@@ -324,10 +324,10 @@ export function growMat({ std, ...params } = {}) {
     patch = (s) => {
       s.uniforms.uG = u;
       s.vertexShader =
-        "uniform float uG;attribute vec3 aP;attribute float aD;\n" +
+        "uniform float uG;attribute vec4 aP;\n" +
         s.vertexShader.replace(
           "#include <begin_vertex>",
-          "float gk=clamp((uG*1.35-aD)/.35,0.,1.);gk=1.+2.2*pow(gk-1.,3.)+1.2*pow(gk-1.,2.);vec3 transformed=mix(aP,position,max(gk,.0001));",
+          `float gk=clamp((uG*1.35-aP.w)/.35,0.,1.);gk=1.+2.2*pow(gk-1.,3.)+1.2*pow(gk-1.,2.);vec3 transformed=mix(aP.xyz*${LOIN.toFixed(1)},position,max(gk,.0001));`,
         );
     };
   const m = new THREE[std ? "MeshStandardMaterial" : "MeshPhysicalMaterial"]({ vertexColors: true, roughness: 0.62, ...params });
@@ -426,19 +426,34 @@ const AO = {
       vec4 c=uProj*vec4(q,1.);vec2 w=c.xy/c.w*.5+.5;float z2=vp(w).z,df=z2-q.z;occ+=step(uR*.02,df)*smoothstep(1.,0.,(df-uR)/(uR*1.5));}
     gl_FragColor=vec4(pow(clamp(1.-occ/10.,0.,1.),uK),-p.z,0.,1.);}`,
 };
-const Comp = {
+// Mise en couleur : ombres de contact, puis passage de la lumière réelle à celle de l'écran.
+// En une seule passe le jour, en deux la nuit pour glisser le halo des lumières entre les deux.
+const couleur = (defines) => ({
+  defines,
   uniforms: {
-    tDiffuse: { value: null },
     tColor: { value: null },
     tAO: { value: null },
     uH: { value: new THREE.Vector2() },
     uTint: { value: new THREE.Color("#1c222a") },
+    toneMappingExposure: { value: 1 },
   },
   vertexShader: VS,
-  fragmentShader: `varying vec2 u;uniform sampler2D tColor,tAO;uniform vec2 uH;uniform vec3 uTint;
-    void main(){vec4 c=texture2D(tColor,u);float z=texture2D(tAO,u).g,s=0.,w=0.;for(int x=-2;x<2;x++)for(int y=-2;y<2;y++){vec2 q=texture2D(tAO,u+(vec2(x,y)+.5)*uH).rg;float k=max(.001,1.-abs(q.g-z)/(z*.02+.02));s+=q.r*k;w+=k;}
-    float a=s/w;gl_FragColor=vec4(c.rgb*mix(uTint,vec3(1.),a),1.);}`,
-};
+  fragmentShader: `#include <tonemapping_pars_fragment>
+    varying vec2 u;uniform sampler2D tColor,tAO;uniform vec2 uH;uniform vec3 uTint;
+    void main(){vec3 c=texture2D(tColor,u).rgb;
+    #ifdef OMBRES
+      float z=texture2D(tAO,u).g,s=0.,w=0.;for(int x=-2;x<2;x++)for(int y=-2;y<2;y++){vec2 q=texture2D(tAO,u+(vec2(x,y)+.5)*uH).rg;float k=max(.001,1.-abs(q.g-z)/(z*.02+.02));s+=q.r*k;w+=k;}
+      c*=mix(uTint,vec3(1.),s/w);
+    #endif
+    #ifdef ECRAN
+      gl_FragColor=sRGBTransferOETF(vec4(TON(c),1.));
+    #else
+      gl_FragColor=vec4(c,1.);
+    #endif
+    }`,
+  toneMapped: false,
+});
+// Dernière passe, à la définition réelle de l'écran : agrandissement net, bords lissés, détails ravivés
 const Finish = {
   uniforms: {
     tDiffuse: { value: null },
@@ -446,27 +461,44 @@ const Finish = {
     uT: { value: 0 },
     uGrain: { value: 0.012 },
     uVig: { value: 0.1 },
-    uFx: { value: 1 },
+    uNet: { value: 0.1 },
   },
   vertexShader: VS,
-  fragmentShader: `uniform sampler2D tDiffuse;uniform vec2 uPx;uniform float uT,uGrain,uVig,uFx;varying vec2 u;
+  fragmentShader: `uniform sampler2D tDiffuse;uniform vec2 uPx;uniform float uT,uGrain,uVig,uNet;varying vec2 u;
     float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
     vec3 T(vec2 q){return texture2D(tDiffuse,q).rgb;}
-    // lissage des bords (FXAA)
-    vec3 lisse(){vec3 L=vec3(.299,.587,.114),m=T(u);float a=dot(T(u+vec2(-uPx.x,uPx.y)),L),b=dot(T(u+uPx),L),c=dot(T(u-uPx),L),d=dot(T(u+vec2(uPx.x,-uPx.y)),L),e=dot(m,L),lo=min(e,min(min(a,b),min(c,d))),hi=max(e,max(max(a,b),max(c,d)));
-      if(hi-lo<.035)return m;vec2 r=vec2((c+d)-(a+b),(a+c)-(b+d));float k=max((a+b+c+d)*.03125,.0078125);r=clamp(r/(min(abs(r.x),abs(r.y))+k),-8.,8.)*uPx;
-      vec3 A=.5*(T(u-r*.1667)+T(u+r*.1667)),B=A*.5+.25*(T(u-r*.5)+T(u+r*.5));float l=dot(B,L);return l<lo||l>hi?A:B;}
-    void main(){vec3 c=uFx>.5?lisse():T(u);vec2 d=u-.5;c*=1.-uVig*smoothstep(.15,.65,dot(d,d));c+=(h(gl_FragCoord.xy+fract(uT)*91.)-.5)*uGrain;gl_FragColor=vec4(c,1.);}`,
+    // agrandissement de Catmull-Rom : plus net que celui du navigateur, identique à l'original à taille égale
+    vec3 net(){vec2 p=u/uPx,c=floor(p-.5)+.5,f=p-c,a=f*(-.5+f*(1.-.5*f)),b=1.+f*f*(-2.5+1.5*f),d=f*(.5+f*(2.-1.5*f)),e=f*f*(-.5+.5*f),m=b+d,o=(c+d/m)*uPx;vec2 l=(c-1.)*uPx,r=(c+2.)*uPx;
+      vec4 s=vec4(T(vec2(o.x,l.y))*m.x*a.y,m.x*a.y)+vec4(T(vec2(l.x,o.y))*a.x*m.y,a.x*m.y)+vec4(T(o)*m.x*m.y,m.x*m.y)+vec4(T(vec2(r.x,o.y))*e.x*m.y,e.x*m.y)+vec4(T(vec2(o.x,r.y))*m.x*e.y,m.x*e.y);return s.rgb/s.a;}
+    void main(){vec3 L=vec3(.299,.587,.114),n=T(u+vec2(0.,uPx.y)),s=T(u-vec2(0.,uPx.y)),e=T(u+vec2(uPx.x,0.)),w=T(u-vec2(uPx.x,0.)),m=net();
+      vec3 bas=min(m,min(min(n,s),min(e,w))),haut=max(m,max(max(n,s),max(e,w)));
+      // les détails : plus de contraste là où il en reste, jamais de liseré
+      vec3 q=-sqrt(clamp(min(bas,1.-haut)/max(haut,vec3(.001)),0.,1.))*uNet;vec3 c=clamp((m+(n+s+e+w)*q)/(1.+4.*q),0.,1.);
+      // les bords francs : lissés (FXAA)
+      float a=dot(T(u+vec2(-uPx.x,uPx.y)),L),b=dot(T(u+uPx),L),g=dot(T(u-uPx),L),d=dot(T(u+vec2(uPx.x,-uPx.y)),L),k=dot(m,L),lo=min(k,min(min(a,b),min(g,d))),hi=max(k,max(max(a,b),max(g,d)));
+      if(hi-lo>.09){vec2 r=vec2((g+d)-(a+b),(a+g)-(b+d));r=clamp(r/(min(abs(r.x),abs(r.y))+max((a+b+g+d)*.03125,.0078125)),-8.,8.)*uPx;
+        vec3 A=.5*(T(u-r*.1667)+T(u+r*.1667)),B=A*.5+.25*(T(u-r*.5)+T(u+r*.5));float l=dot(B,L);c=mix(c,l<lo||l>hi?A:B,smoothstep(.09,.22,hi-lo));}
+      vec2 v=u-.5;c*=1.-uVig*smoothstep(.15,.65,dot(v,v));c+=(h(gl_FragCoord.xy+fract(uT)*91.)-.5)*uGrain;gl_FragColor=vec4(c,1.);}`,
+  toneMapped: false,
 };
 
 export class Stage {
-  constructor(canvas) {
+  constructor(canvas, L, H, net = 1) {
     this.canvas = canvas;
-    const R = (this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" }));
+    this.L = L;
+    this.H = H;
+    const R = (this.renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: false,
+      powerPreference: "high-performance",
+      // sans vraie carte graphique, mieux vaut les images fixes qu'une 3D saccadée
+      failIfMajorPerformanceCaveat: true,
+    }));
     R.shadowMap.enabled = true;
     R.shadowMap.type = THREE.PCFShadowMap;
     R.info.autoReset = false;
-    this.ratio = Math.min(devicePixelRatio || 1, 1.75);
+    this.net = net; // points par pixel de la page : la définition réelle de l'écran
+    this.ratio = net; // la même chose pour la 3D, qui peut être un peu plus légère
     this.camera = new THREE.PerspectiveCamera(32, 1, 0.1, 400);
     R.shadowMap.autoUpdate = false;
     this.n = 0;
@@ -474,12 +506,12 @@ export class Stage {
     this.lift = 0;
     this.mouse = new THREE.Vector2();
     this.soft = new THREE.Vector2();
-    const H = THREE.HalfFloatType,
+    const F = THREE.HalfFloatType,
       dt = new THREE.DepthTexture(4, 4);
     dt.type = THREE.UnsignedIntType;
-    this.rt = new THREE.WebGLRenderTarget(4, 4, { type: H, samples: 4, depthTexture: dt });
+    this.rt = new THREE.WebGLRenderTarget(4, 4, { type: F, samples: 2, depthTexture: dt });
     this.rtA = new THREE.WebGLRenderTarget(4, 4, {
-      type: H,
+      type: F,
       format: THREE.RGFormat,
       depthBuffer: false,
       minFilter: THREE.NearestFilter,
@@ -487,39 +519,49 @@ export class Stage {
     });
     this.ao = new THREE.ShaderMaterial(AO);
     this.quad = new FullScreenQuad(this.ao);
-    this.composer = new EffectComposer(R, new THREE.WebGLRenderTarget(4, 4, { type: H, depthBuffer: false }));
-    this.comp = new ShaderPass(Comp);
+    const plat = { depthBuffer: false },
+      passe = (d) => new THREE.ShaderMaterial(couleur(d));
+    this.rtH = new THREE.WebGLRenderTarget(4, 4, { ...plat, type: F });
+    this.rtE = new THREE.WebGLRenderTarget(4, 4, plat);
+    this.jour = passe({ OMBRES: 1, ECRAN: 1 });
+    this.nuit = passe({ OMBRES: 1 });
+    this.ecran = passe({ ECRAN: 1 });
+    this.finish = new THREE.ShaderMaterial(Finish);
     this.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.2, 0.6, 0.9);
-    this.finish = new ShaderPass(Finish);
-    [this.comp, this.bloom, new OutputPass(), this.finish].forEach((p) => this.composer.addPass(p));
-    addEventListener("pointermove", (e) => this.mouse.set((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1), {
-      passive: true,
-    });
-    addEventListener("resize", () => this.resize());
+    // pour envoyer une forme à la carte graphique sans rien montrer
+    this.mini = new THREE.WebGLRenderTarget(1, 1);
+    this.vide = new THREE.Scene();
+    this.rien = new THREE.BufferGeometry();
+    this.envoi = new THREE.Mesh(this.rien, new THREE.MeshBasicMaterial());
+    this.envoi.frustumCulled = false;
+    this.vide.add(this.envoi);
     this.resize();
   }
   resize() {
-    const w = this.canvas.clientWidth || innerWidth,
-      h = this.canvas.clientHeight || innerHeight,
-      k = this.ratio;
+    const { L: w, H: h, renderer: R } = this;
     this.portrait = w / h < 0.9;
     this.aspect = w / h;
     this.camera.aspect = w / h;
-    this.renderer.setPixelRatio(k);
-    this.renderer.setSize(w, h, false);
-    this.composer.setPixelRatio(k);
-    this.composer.setSize(w, h);
-    this.bloom.setSize(w * k * 0.5, h * k * 0.5);
-    const W = Math.floor(w * k),
-      Hh = Math.floor(h * k),
-      a = Math.ceil(W / 2),
-      b = Math.ceil(Hh / 2);
-    this.rt.setSize(W, Hh);
-    this.rtA.setSize(a, b);
-    this.ao.uniforms.uPx.value.set(1 / W, 1 / Hh);
-    this.comp.uniforms.uH.value.set(1 / a, 1 / b);
-    this.finish.uniforms.uPx.value.set(1 / W, 1 / Hh);
     this.camera.updateProjectionMatrix();
+    R.setPixelRatio(this.net);
+    R.setSize(w, h, false);
+    this.affiner(this.ratio);
+  }
+  // la finesse de la 3D, sans toucher à la toile
+  affiner(k) {
+    this.ratio = k;
+    const w = Math.round(this.L * k),
+      h = Math.round(this.H * k),
+      a = Math.ceil(w / 2),
+      b = Math.ceil(h / 2);
+    this.rt.setSize(w, h);
+    this.rtH.setSize(this.bloom.enabled ? w : 1, this.bloom.enabled ? h : 1);
+    this.rtE.setSize(w, h);
+    this.rtA.setSize(a, b);
+    this.bloom.setSize(a, b);
+    this.ao.uniforms.uPx.value.set(1 / w, 1 / h);
+    for (const m of [this.jour, this.nuit]) m.uniforms.uH.value.set(1 / a, 1 / b);
+    this.finish.uniforms.uPx.value.set(1 / w, 1 / h);
   }
   use(world) {
     if (this.world)
@@ -545,12 +587,14 @@ export class Stage {
       tone: "neutral",
       ...world.look,
     };
-    this.renderer.toneMapping =
-      l.tone === "aces" ? THREE.ACESFilmicToneMapping : l.tone === "agx" ? THREE.AgXToneMapping : THREE.NeutralToneMapping;
-    this.renderer.toneMappingExposure = l.exposure;
+    const ton = { aces: "ACESFilmicToneMapping", agx: "AgXToneMapping", neutral: "NeutralToneMapping" }[l.tone];
+    for (const m of [this.jour, this.nuit, this.ecran]) {
+      m.defines.TON = ton;
+      m.uniforms.toneMappingExposure.value = l.exposure;
+      m.uniforms.uTint.value.set(l.aoTint);
+    }
     this.look = l;
-    this.bloom.enabled = l.bloom > 0.09;
-    this.bloom.strength = l.bloom;
+    this.bloom.enabled = false;
     this.bloom.radius = l.radius;
     this.bloom.threshold = l.threshold;
     const f = this.finish.uniforms;
@@ -558,64 +602,119 @@ export class Stage {
     f.uVig.value = l.vignette;
     this.ao.uniforms.uR.value = l.ao;
     this.ao.uniforms.uK.value = l.aoPower;
-    this.comp.uniforms.uTint.value.set(l.aoTint);
     this.camera.fov = l.fov;
     this.camera.near = l.near || 0.1;
     this.camera.far = l.far || 400;
     this.camera.updateProjectionMatrix();
   }
-  // la carte graphique prépare toutes les matières en parallèle, sans figer la page
-  async prepare() {
+  // La carte graphique traduit les matières de son côté pendant que les mondes se construisent.
+  // Un objet minuscule suffit : c'est la matière qui compte, pas la forme.
+  async traduire(matieres) {
     const R = this.renderer,
-      w = this.world;
+      B = this.bloom,
+      cam = this.camera,
+      forme = new THREE.PlaneGeometry(1, 1),
+      lot = (liste) => {
+        const g = new THREE.Group();
+        liste.forEach((m) => g.add(m.isMaterial ? new THREE.Mesh(forme, m) : m));
+        return g;
+      };
     R.debug.checkShaderErrors = false;
-    w.update(0, 0.016, w.stops?.[1] ?? 0, this.soft, this);
-    const pl = new THREE.PlaneGeometry(1, 1),
-      lot = (...M) => {
-        const s = new THREE.Scene();
-        M.filter(Boolean).forEach((m) => s.add(new THREE.Mesh(pl, m)));
-        return s;
-      },
-      B = this.bloom;
     R.setRenderTarget(this.rt);
-    const p = [R.compileAsync(w.scene, this.camera)];
-    if (!this.pret)
-      p.push(
-        R.compileAsync(
-          lot(
-            this.ao,
-            this.comp.material,
-            ...(B.enabled ? [B.materialHighPassFilter, ...B.separableBlurMaterials, B.compositeMaterial, B.blendMaterial] : []),
-          ),
-          this.camera,
-        ),
-      );
+    const p = [
+      R.compileAsync(lot(matieres), cam, this.world.scene),
+      R.compileAsync(this.world.scene, cam),
+      R.compileAsync(
+        lot([
+          this.ao,
+          this.jour,
+          this.nuit,
+          this.ecran,
+          B.materialHighPassFilter,
+          ...B.separableBlurMaterials,
+          B.compositeMaterial,
+          B.blendMaterial,
+        ]),
+        cam,
+        this.vide,
+      ),
+    ];
     R.setRenderTarget(null);
-    if (!this.pret) p.push(R.compileAsync(lot(this.finish.material), this.camera));
-    this.pret = true;
+    p.push(R.compileAsync(lot([this.finish]), cam, this.vide));
     await Promise.all(p);
   }
-  // premier rendu de chaque étape pendant le chargement : pas d'à-coup au défilement
-  async warm() {
-    this.n = 0;
-    for (const p of this.world.stops || [0, 0.5, 1]) {
-      this.render(0, 0.016, p);
-      await pause();
-    }
+  // Un monde vient d'être construit : ses matières, ses formes puis un premier rendu, hors de l'écran et en plusieurs fois
+  // attend que la carte graphique ait fini, sans rien bloquer
+  async finir(attendre = pause) {
+    const gl = this.renderer.getContext(),
+      s = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    gl.flush();
+    for (let k = 0; k < 4000 && gl.clientWaitSync(s, 0, 0) === gl.TIMEOUT_EXPIRED; k++) await attendre();
+    gl.deleteSync(s);
   }
-  back(base = 1.6) {
-    return this.aspect >= base ? 1 : Math.min(base / this.aspect, 2.5);
+  async chauffer(groupe, etape) {
+    const R = this.renderer,
+      cible = () => R.setRenderTarget(this.rt);
+    cible();
+    const pret = R.compileAsync(groupe, this.camera, this.world.scene);
+    R.setRenderTarget(null);
+    await pret;
+    const formes = [];
+    groupe.traverse((o) => o.isMesh && formes.push(o.geometry));
+    let envoye = 0;
+    for (const g of formes) {
+      // environ un mégaoctet et demi par image
+      if (envoye > 1.5e6) {
+        envoye = 0;
+        await pause();
+      }
+      for (const a of [g.index, ...Object.values(g.attributes)]) envoye += a?.array.byteLength || 0;
+      this.envoi.geometry = g;
+      R.setRenderTarget(this.mini);
+      R.render(this.vide, this.camera);
+      R.setRenderTarget(null);
+    }
+    this.envoi.geometry = this.rien;
+    await this.finir();
+    this.world.update(2, 0.016, etape, this.soft, this);
+    R.shadowMap.needsUpdate = true;
+    cible();
+    R.render(this.world.scene, this.camera);
+    R.setRenderTarget(null);
+    await this.finir();
+  }
+  // le halo des lumières : la nuit seulement, il ne se voit pas en plein jour
+  halo(force) {
+    const oui = force > 0.01;
+    if (oui !== this.bloom.enabled) {
+      this.bloom.enabled = oui;
+      this.rtH.setSize(oui ? this.rt.width : 1, oui ? this.rt.height : 1);
+    }
+    this.bloom.strength = this.look.bloom * force;
+  }
+  // la projection du film, recadrée comme lui dans la page, mêlée à celle de la fenêtre
+  projeter({ part, aspect, cadre: [x, y, l, h] }) {
+    const cam = this.camera,
+      a = cam.projectionMatrix.elements,
+      f = (this.camFilm ||= cam.clone());
+    f.aspect = aspect;
+    f.setViewOffset(l, h, -x, -y, this.L, this.H);
+    f.projectionMatrix.elements.forEach((v, i) => (a[i] += (v - a[i]) * part));
+    cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
   }
   render(t, dt, p) {
-    this.soft.lerp(this.mouse, 1 - Math.exp(-dt * 4));
+    if (this.film?.part === 1) this.soft.set(0, 0);
+    else this.soft.lerp(this.mouse, 1 - Math.exp(-dt * 4));
     const R = this.renderer,
       cam = this.camera,
-      W = this.canvas.clientWidth || innerWidth,
-      H = this.canvas.clientHeight || innerHeight;
+      W = this.L,
+      H = this.H;
     R.info.reset();
     // une fiche ouverte pousse la scène sur le côté resté libre
     if (this.shift || this.lift) cam.setViewOffset(W, H, -this.shift * W, -this.lift * H, W, H);
     else if (cam.view?.enabled) cam.clearViewOffset();
+    else cam.updateProjectionMatrix();
+    if (this.film) this.projeter(this.film);
     this.world.update(t, dt, p, this.soft, this);
     if (this.n++ % 2 === 0) R.shadowMap.needsUpdate = true;
     R.setRenderTarget(this.rt);
@@ -625,12 +724,24 @@ export class Stage {
     a.tDepth.value = this.rt.depthTexture;
     a.uInv.value.copy(cam.projectionMatrixInverse);
     a.uProj.value.copy(cam.projectionMatrix);
-    R.setRenderTarget(this.rtA);
-    this.quad.render(R);
-    R.setRenderTarget(null);
-    this.comp.uniforms.tColor.value = this.rt.texture;
-    this.comp.uniforms.tAO.value = this.rtA.texture;
+    this.passer(this.ao, this.rtA);
+    const nuit = this.bloom.enabled,
+      m = nuit ? this.nuit : this.jour;
+    m.uniforms.tColor.value = this.rt.texture;
+    m.uniforms.tAO.value = this.rtA.texture;
+    this.passer(m, nuit ? this.rtH : this.rtE);
+    if (nuit) {
+      this.bloom.render(R, null, this.rtH, dt, false);
+      this.ecran.uniforms.tColor.value = this.rtH.texture;
+      this.passer(this.ecran, this.rtE);
+    }
+    this.finish.uniforms.tDiffuse.value = this.rtE.texture;
     this.finish.uniforms.uT.value = t;
-    this.composer.render();
+    this.passer(this.finish, null);
+  }
+  passer(matiere, cible) {
+    this.quad.material = matiere;
+    this.renderer.setRenderTarget(cible);
+    this.quad.render(this.renderer);
   }
 }

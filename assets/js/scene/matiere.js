@@ -1,5 +1,5 @@
 // Vraies matières : chaque couleur du modèle devient de la pierre, du laiton, de la tôle ou du feuillage, avec grain et relief.
-import { THREE, rng } from "./stage.js";
+import { THREE, rng, texture } from "./stage.js";
 
 // bruit qui se répète, en quatre fréquences (une par canal)
 let NT;
@@ -208,7 +208,10 @@ export function habiller(m, { sol = null, fixe = null, ech = 1, brume = null } =
     const fx = sol || fixe;
     s.vertexShader =
       `${fx ? "uniform vec4 uM;" : "attribute vec4 aM;"}varying vec4 vM;varying vec3 vQ,vR;\n` +
-      s.vertexShader.replace("#include <uv_vertex>", `#include <uv_vertex>\nvM=${fx ? "uM" : "aM"};vQ=position;vR=normal;`);
+      s.vertexShader.replace(
+        "#include <uv_vertex>",
+        `#include <uv_vertex>\nvM=${fx ? "uM" : "aM*vec4(1.,1.,4.,16.)"};vQ=position;vR=normal;`,
+      );
     s.fragmentShader =
       `uniform sampler2D tB;uniform vec3 uH;uniform vec4 uS;uniform float uE,uHk;varying vec4 vM;varying vec3 vQ,vR;
       vec4 tri(float k){vec3 w=pow(abs(normalize(vR)),vec3(5.));w/=w.x+w.y+w.z;return texture2D(tB,vQ.yz*k)*w.x+texture2D(tB,vQ.zx*k+.37)*w.y+texture2D(tB,vQ.xy*k+.71)*w.z;}\n` +
@@ -257,15 +260,12 @@ export const mono = (c, o = {}) =>
 export const corps = (o = {}) => habiller(new THREE.MeshStandardMaterial({ vertexColors: true }), o);
 
 // ---------- nuages : quatre vrais cumulus calculés à l'avance, posés en décor
-let CT;
-export async function ciel(url = "../../img/nuages.webp") {
-  return (CT ||= await new THREE.TextureLoader().loadAsync(new URL(url, import.meta.url).href).then((t) => {
-    t.generateMipmaps = true;
-    t.minFilter = THREE.LinearMipmapLinearFilter;
-    t.anisotropy = 4;
-    t.dispose = () => {};
-    return t;
-  }));
+export async function ciel() {
+  const t = await texture(new URL("../../img/nuages.webp", import.meta.url).href);
+  t.generateMipmaps = true;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.anisotropy = 4;
+  return t;
 }
 // liste : [x, y, z, taille, modèle 0-3, sens, opacité]
 export function nuages(tex, liste, clair = "#fff6ea", ombre = "#a9a4bd") {

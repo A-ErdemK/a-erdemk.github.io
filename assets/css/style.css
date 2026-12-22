@@ -153,14 +153,26 @@ img {
   object-fit: cover;
   object-position: 50% 50%;
   pointer-events: none;
-  transition: opacity 0.7s;
+  /* pas tout à fait opaque : le navigateur garde la 3D prête juste derrière */
+  opacity: 0.99;
+  transition: opacity 0.35s;
 }
 .pret .affiche {
   opacity: 0;
   visibility: hidden;
   transition:
-    opacity 0.7s,
-    visibility 0s 0.7s;
+    opacity 0.35s,
+    visibility 0s 0.35s;
+}
+/* en hauteur, le cadrage dépend de la place du texte : on attend qu'il soit calculé */
+@media (max-aspect-ratio: 9/10) {
+  .js:not(.cale) .affiche {
+    opacity: 0;
+    transition: none;
+  }
+}
+.net .affiche {
+  transition: none;
 }
 .sans-3d #scene {
   cursor: default;
@@ -1134,9 +1146,6 @@ main {
     justify-content: space-between;
     max-width: 420px;
     margin: 0;
-  }
-  .affiche {
-    object-position: 50% 50%;
   }
   .etape {
     bottom: calc(var(--barre) + 20px);

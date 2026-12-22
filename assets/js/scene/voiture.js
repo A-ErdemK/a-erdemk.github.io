@@ -1,6 +1,6 @@
 // Un coupé sport modelé par sections, comme une coque de bateau : lignes, vitres et joints dessinés dans la peinture.
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { THREE, V, mesh, lathe, extrude, rounded, canvasTex, lerp, clamp, smooth } from "./stage.js";
+import { mergeGeometries } from "../../vendor/three/utils/BufferGeometryUtils.js";
+import { THREE, V, mesh, lathe, extrude, rounded, canvasTex, souffle, lerp, clamp, smooth } from "./stage.js";
 
 const L = 4.35,
   AX = [0.205, 0.785],
@@ -134,37 +134,28 @@ function loft(sect, s0, s1, ns, nj, cap) {
   g.computeVertexNormals();
   return g;
 }
-export function voiture({ color = "#c4121c", plate = "EK-027-BUT", fine = 1, lights = 1 } = {}) {
-  const G = new THREE.Group(),
-    css = "#" + new THREE.Color(color).getHexString();
-  const body = loft(
-    (s) => {
-      const z = (s - 0.5) * L;
-      let yb = low(s);
-      for (const a of AX) {
-        const d = z - (a - 0.5) * L;
-        if (Math.abs(d) < RA) yb = Math.max(yb, RW + Math.sqrt(RA * RA - d * d));
-      }
-      const W = wid(s),
-        S = Math.max(sh(s), yb + 0.05),
-        t = Math.max(top(s), S + 0.02);
-      return [
-        [W * 0.95, yb],
-        [W * 0.995, lerp(yb, S, 0.22)],
-        [W, lerp(yb, S, 0.55)],
-        [W * 0.985, lerp(yb, S, 0.86)],
-        [W * 0.9, S + 0.012],
-        [W * 0.68, lerp(S, t, 0.7)],
-        [W * 0.34, t],
-        [0, t + 0.012],
-      ];
-    },
-    0,
-    1,
-    Math.round(170 * fine),
-    Math.round(26 * fine),
-    true,
-  );
+// Toutes les voitures partagent la même carrosserie et les mêmes textures : seule la teinte de la peinture change
+const MODELES = new Map();
+export async function voiture({ color = "#c4121c", fine = 1, lights = 1 } = {}) {
+  if (!MODELES.has(fine)) MODELES.set(fine, modeler(fine, lights));
+  const G = (await MODELES.get(fine)).clone(),
+    teintes = new Map(),
+    wheels = [];
+  G.traverse((o) => {
+    if (o.userData.s) wheels.push(o);
+    if (!o.material?.userData.peinture) return;
+    if (!teintes.has(o.material)) {
+      const m = o.material.clone();
+      m.color.set(color);
+      teintes.set(o.material, m);
+    }
+    o.material = teintes.get(o.material);
+  });
+  G.userData.roll = (d) => wheels.forEach((w) => (w.rotation.x = (-d / RW) * w.userData.s));
+  return G;
+}
+let textures = null;
+async function peindre() {
   const line = (g, pts, w = 3, c = "rgba(0,0,0,.62)") => {
     g.strokeStyle = c;
     g.lineWidth = w;
@@ -172,8 +163,9 @@ export function voiture({ color = "#c4121c", plate = "EK-027-BUT", fine = 1, lig
     pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
     g.stroke();
   };
+  await souffle();
   const skin = canvasTex(2048, 1024, (g, w, h) => {
-    g.fillStyle = css;
+    g.fillStyle = "#fff";
     g.fillRect(0, 0, w, h);
     for (const m of [0, 1]) {
       g.save();
@@ -222,6 +214,90 @@ export function voiture({ color = "#c4121c", plate = "EK-027-BUT", fine = 1, lig
     g.fillStyle = "rgba(6,6,8,.85)";
     for (let i = 0; i < 6; i++) g.fillRect(w * 0.885 + i * 18, h * 0.42, 9, h * 0.16);
   });
+  const vitres = canvasTex(2048, 1024, (g, w, h) => {
+    g.fillStyle = "#fff";
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = "#07090c";
+    const X = (s) => ((s - 0.33) / 0.62) * w;
+    g.beginPath();
+    g.moveTo(X(0.335), h * 0.2);
+    g.quadraticCurveTo(X(0.35), h * 0.5, X(0.335), h * 0.8);
+    g.lineTo(X(0.5), h * 0.71);
+    g.quadraticCurveTo(X(0.515), h * 0.5, X(0.5), h * 0.29);
+    g.fill(); // pare-brise
+    g.beginPath();
+    g.moveTo(X(0.7), h * 0.35);
+    g.quadraticCurveTo(X(0.685), h * 0.5, X(0.7), h * 0.65);
+    g.lineTo(X(0.875), h * 0.64);
+    g.quadraticCurveTo(X(0.89), h * 0.5, X(0.875), h * 0.36);
+    g.fill(); // lunette
+    for (const m of [0, 1]) {
+      g.save();
+      if (m) {
+        g.translate(0, h);
+        g.scale(1, -1);
+      }
+      g.beginPath();
+      g.moveTo(X(0.375), h * 0.06);
+      g.lineTo(X(0.5), h * 0.255);
+      g.quadraticCurveTo(X(0.6), h * 0.285, X(0.69), h * 0.25);
+      g.quadraticCurveTo(X(0.775), h * 0.18, X(0.79), h * 0.09);
+      g.lineTo(X(0.77), h * 0.055);
+      g.closePath();
+      g.fill();
+      g.fillStyle = "#0b0b0d";
+      g.fillRect(X(0.635), 0, 12, h * 0.3);
+      g.fillStyle = "#07090c";
+      g.restore();
+    }
+  });
+  await souffle();
+  const pt = canvasTex(520, 116, (g, w, h) => {
+    g.fillStyle = "#f4f4f2";
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = "#1c3fa8";
+    g.fillRect(0, 0, 44, h);
+    g.fillRect(w - 44, 0, 44, h);
+    g.fillStyle = "#141518";
+    g.font = "800 74px Overpass,sans-serif";
+    g.textAlign = "center";
+    g.fillText("EK-027-BUT", w / 2, 86, 410);
+  });
+  return { skin, vitres, pt };
+}
+async function modeler(fine, lights) {
+  const G = new THREE.Group();
+  textures ||= peindre();
+  const { skin, vitres, pt } = await textures;
+  await souffle();
+  const body = loft(
+    (s) => {
+      const z = (s - 0.5) * L;
+      let yb = low(s);
+      for (const a of AX) {
+        const d = z - (a - 0.5) * L;
+        if (Math.abs(d) < RA) yb = Math.max(yb, RW + Math.sqrt(RA * RA - d * d));
+      }
+      const W = wid(s),
+        S = Math.max(sh(s), yb + 0.05),
+        t = Math.max(top(s), S + 0.02);
+      return [
+        [W * 0.95, yb],
+        [W * 0.995, lerp(yb, S, 0.22)],
+        [W, lerp(yb, S, 0.55)],
+        [W * 0.985, lerp(yb, S, 0.86)],
+        [W * 0.9, S + 0.012],
+        [W * 0.68, lerp(S, t, 0.7)],
+        [W * 0.34, t],
+        [0, t + 0.012],
+      ];
+    },
+    0,
+    1,
+    Math.round(170 * fine),
+    Math.round(26 * fine),
+    true,
+  );
   const paint = new THREE.MeshPhysicalMaterial({
     map: skin,
     metalness: 0.12,
@@ -230,7 +306,9 @@ export function voiture({ color = "#c4121c", plate = "EK-027-BUT", fine = 1, lig
     clearcoatRoughness: 0.035,
     side: THREE.DoubleSide,
   });
+  paint.userData.peinture = true;
   mesh(body, paint, null, null, G);
+  await souffle();
   const cab = loft(
     (s) => {
       const r = roof(s),
@@ -252,58 +330,22 @@ export function voiture({ color = "#c4121c", plate = "EK-027-BUT", fine = 1, lig
     Math.round(110 * fine),
     Math.round(22 * fine),
   );
-  const glassTex = (paintC, glassC) =>
-    canvasTex(2048, 1024, (g, w, h) => {
-      g.fillStyle = paintC;
-      g.fillRect(0, 0, w, h);
-      g.fillStyle = glassC;
-      const X = (s) => ((s - 0.33) / 0.62) * w;
-      g.beginPath();
-      g.moveTo(X(0.335), h * 0.2);
-      g.quadraticCurveTo(X(0.35), h * 0.5, X(0.335), h * 0.8);
-      g.lineTo(X(0.5), h * 0.71);
-      g.quadraticCurveTo(X(0.515), h * 0.5, X(0.5), h * 0.29);
-      g.fill(); // pare-brise
-      g.beginPath();
-      g.moveTo(X(0.7), h * 0.35);
-      g.quadraticCurveTo(X(0.685), h * 0.5, X(0.7), h * 0.65);
-      g.lineTo(X(0.875), h * 0.64);
-      g.quadraticCurveTo(X(0.89), h * 0.5, X(0.875), h * 0.36);
-      g.fill(); // lunette
-      for (const m of [0, 1]) {
-        g.save();
-        if (m) {
-          g.translate(0, h);
-          g.scale(1, -1);
-        }
-        g.beginPath();
-        g.moveTo(X(0.375), h * 0.06);
-        g.lineTo(X(0.5), h * 0.255);
-        g.quadraticCurveTo(X(0.6), h * 0.285, X(0.69), h * 0.25);
-        g.quadraticCurveTo(X(0.775), h * 0.18, X(0.79), h * 0.09);
-        g.lineTo(X(0.77), h * 0.055);
-        g.closePath();
-        g.fill();
-        g.fillStyle = paintC === "#fff" ? "#fff" : "#0b0b0d";
-        g.fillRect(X(0.635), 0, 12, h * 0.3);
-        g.fillStyle = glassC;
-        g.restore();
-      }
-    });
   const cm = new THREE.MeshPhysicalMaterial({
-    map: glassTex(css, "#07090c"),
+    map: vitres,
     metalness: 0.12,
     roughness: 0.22,
     clearcoat: 1,
     clearcoatRoughness: 0.03,
     side: THREE.DoubleSide,
   });
+  cm.userData.peinture = true;
   mesh(cab, cm, null, null, G);
   const black = new THREE.MeshPhysicalMaterial({ color: "#0a0a0c", roughness: 0.45, clearcoat: 0.4 }),
     rub = new THREE.MeshStandardMaterial({ color: "#101012", roughness: 0.85 }),
     rim = new THREE.MeshPhysicalMaterial({ color: "#d4d7db", metalness: 0.9, roughness: 0.28 }),
     in2 = new THREE.MeshStandardMaterial({ color: "#050506", roughness: 1 });
   mesh(new THREE.BoxGeometry(1.5, 0.4, L * 0.86), in2, [0, 0.42, 0], null, G);
+  await souffle();
   // roues : pneu, jante à cinq branches, disque
   const tire = lathe(
       [
@@ -358,6 +400,7 @@ export function voiture({ color = "#c4121c", plate = "EK-027-BUT", fine = 1, lig
       mesh(spokes, rim, [0.095, 0, 0], [0, Math.PI / 2, 0], q);
       mesh(new THREE.CylinderGeometry(0.155, 0.155, 0.02, 32), rim, [0.04, 0, 0], [0, 0, Math.PI / 2], q);
     }
+  await souffle();
   // feux, bouclier, rétroviseurs, plaque
   const glowW = new THREE.MeshBasicMaterial({ color: new THREE.Color("#fff4dc").multiplyScalar(1 + lights * 2) }),
     glowR = new THREE.MeshBasicMaterial({ color: new THREE.Color("#ff1510").multiplyScalar(0.8 + lights * 0.75) });
@@ -380,30 +423,15 @@ export function voiture({ color = "#c4121c", plate = "EK-027-BUT", fine = 1, lig
   const bar = mesh(extrude(rounded(1.42, 0.05, 0.024), 0.02, 0.006), glowR, [0, 0.665, B - 0.005], null, G);
   bar.castShadow = false;
   mesh(extrude(rounded(1.3, 0.13, 0.05), 0.04, 0.01), black, [0, 0.36, B - 0.03], null, G);
-  const pt = canvasTex(520, 116, (g, w, h) => {
-    g.fillStyle = "#f4f4f2";
-    g.fillRect(0, 0, w, h);
-    g.fillStyle = "#1c3fa8";
-    g.fillRect(0, 0, 44, h);
-    g.fillRect(w - 44, 0, 44, h);
-    g.fillStyle = "#141518";
-    g.font = "800 74px Overpass,sans-serif";
-    g.textAlign = "center";
-    g.fillText(plate, w / 2, 86, 410);
-  });
   const pm = new THREE.MeshStandardMaterial({ map: pt, roughness: 0.5 });
   mesh(new THREE.PlaneGeometry(0.52, 0.116), pm, [0, 0.505, B + 0.024], null, G);
   mesh(new THREE.PlaneGeometry(0.46, 0.1), pm, [0, 0.36, F - 0.035], [0, Math.PI, 0], G);
-  G.userData = {
-    wheels,
-    glowW,
-    glowR,
-    roll(d) {
-      wheels.forEach((w) => (w.rotation.x = (-d / RW) * w.userData.s));
-    },
-  };
   // une carrosserie = quelques morceaux au lieu de quarante : bien moins de travail pour la carte graphique
-  wheels.forEach((w) => fuse(w, []));
+  for (const w of wheels) {
+    await souffle();
+    fuse(w, []);
+  }
+  await souffle();
   fuse(G, wheels);
   return G;
 }
@@ -424,7 +452,8 @@ function fuse(root, skip) {
   for (const l of by.values()) {
     if (l.length < 2) continue;
     const gs = l.map((o) => {
-        const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+        const g = o.geometry.clone();
+        if (!g.index) g.setIndex([...Array(g.attributes.position.count).keys()]);
         for (const n in g.attributes) if (!["position", "normal", "uv"].includes(n)) g.deleteAttribute(n);
         g.clearGroups();
         return g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
