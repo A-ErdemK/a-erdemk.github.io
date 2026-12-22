@@ -1335,11 +1335,11 @@ export default async function mondes(stage) {
       }
       const hv = [];
       for (const [c, a, o, v, s, f, bk] of [
-        ["#d3121c", 0.247, 0.27, 0, 0.315, 1, 0],
-        ["#f4efe4", 0.36, 0.27, 0.008, 0.29, 0.45, 0],
-        ["#1c6fd0", 0.62, -0.27, -0.15, 0.29, 0.45, 1],
-        ["#f2b632", 0.1, -0.27, -0.15, 0.29, 0.45, 1],
-        ["#1f8f63", 0.92, 0.27, 0.006, 0.29, 0.45, 0],
+        ["#d3121c", 0.247, 0.3, 0, 0.29, 1, 0],
+        ["#f4efe4", 0.36, 0.3, 0, 0.27, 0.45, 0],
+        ["#1c6fd0", 0.62, -0.3, -0.15, 0.27, 0.45, 1],
+        ["#f2b632", 0.1, -0.3, -0.15, 0.27, 0.45, 1],
+        ["#1f8f63", 0.92, 0.3, 0, 0.27, 0.45, 0],
       ]) {
         const g = await voiture({ color: c, fine: f, lights: 0.3 });
         g.scale.setScalar(s);
@@ -1353,8 +1353,10 @@ export default async function mondes(stage) {
         hv.forEach(({ g, a, o, v, s, bk }, n) => {
           g.visible = !(n && w.far);
           if (!g.visible) return;
-          ride(g, PT, flat, a + t * (VT + v), o, 0.03, !!bk);
-          g.userData.roll(Math.abs((t * (VT + v) * Math.PI * 2 * R0) / s));
+          // même allure par file, avec un léger va-et-vient : personne ne rattrape personne
+          const parcouru = t * (VT + v) + (n && !bk ? 0.012 * Math.sin(t * 0.25 + n) : 0);
+          ride(g, PT, flat, a + parcouru, o, 0.03, !!bk);
+          g.userData.roll(Math.abs((parcouru * Math.PI * 2 * R0) / s));
         }),
       );
       // tout ce qui borde la route : angle autour du circuit, écart, taille
