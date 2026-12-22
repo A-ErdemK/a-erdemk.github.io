@@ -126,6 +126,8 @@ img {
 /* ---------- la scène ---------- */
 .site {
   position: relative;
+  /* le ciel de l'accueil, là avant tout le reste */
+  background: linear-gradient(#759cb8, #8ba9c1 14%, #a5b7c7 28%, #bac4cc 42%, #cfd0cf 57%, #ded8d2 72%, #ded6ca);
   height: 100dvh;
   overflow: hidden;
   overflow: clip;
@@ -172,6 +174,18 @@ img {
   }
 }
 .net .affiche {
+  transition: none;
+}
+.attend-film .affiche {
+  opacity: 0;
+}
+/* une seule image à la fois : rien derrière le film */
+.film-joue img.affiche {
+  visibility: hidden;
+}
+.affiche.fini {
+  opacity: 0;
+  visibility: hidden;
   transition: none;
 }
 .sans-3d #scene {

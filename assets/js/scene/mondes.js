@@ -1965,7 +1965,7 @@ export default async function mondes(stage) {
       dirS.lerpVectors(h0.p, h1.p, k);
       // à la fin, tous les mondes se rangent autour de la Terre ; ceux qui viennent d'être bâtis y grandissent
       worlds.forEach((w, j) => {
-        if (w.pret) w.ne ??= lance && dt ? t : -9;
+        if (w.pret && !st.essai) w.ne ??= lance && dt ? t : -9;
         const near = Math.abs(j - x),
           fin = i === N - 1 ? end : 0;
         if (fin > 0) {
@@ -2006,17 +2006,19 @@ export default async function mondes(stage) {
         w.spin.rotation.set(
           w.tilt + (fin ? 0 : m.y * 0.1) + on * hand.y,
           w.front * rad +
-            (fin ? 0 : Math.sin(t * 0.16 + j) * (w.roll ? 0.05 : 0.2)) +
+            (fin ? 0 : j ? Math.sin(t * 0.16 + j) * (w.roll ? 0.05 : 0.2) : Math.sin(t * 0.22) * 0.3) +
+            // l'entrée : la Terre arrive en tournant et ralentit
+            (st.elan && !j && !fin ? -2.6 * Math.exp((2 - t) / 1.35) : 0) +
             // à la fin, la Terre garde la France face au visiteur
             (fin && !j ? 0 : (x - j) * 1.5) +
             m.x * (w.roll ? 0.1 : 0.22) +
             on * hand.x +
-            (fin ? (j ? t * 0.1 : Math.sin(t * 0.16) * 0.3) : 0),
+            (fin ? (j ? t * 0.1 : Math.sin(t * 0.22) * 0.3) : 0),
           0,
         );
         if (w.roll) w.spin.quaternion.multiply(_rq.setFromAxisAngle(w.roll.axis, -w.roll.v * t));
       });
-      lance = true;
+      lance ||= !st.essai;
       worlds.forEach((w, j) => {
         w.clouds.visible = Math.abs(j - x) < 0.98 && !(j === N - 1 && end > 0.55);
         w.clouds.material.uniforms.d.value = t * 0.13 + w.sway;

@@ -16,12 +16,26 @@ export async function demarrer(canvas, { L, H, zones, maxi, calme, but, film }, 
   const main = { x: 0, y: 0 };
   stage.hand = main;
 
-  let ordre = { but, tire: 0, doigt: false, mainX: 0, mainY: 0, sourisX: 0, sourisY: 0, cote: 0, bouge: false, gel: false, dort: false };
+  let ordre = {
+    but,
+    tire: 0,
+    doigt: false,
+    mainX: 0,
+    mainY: 0,
+    sourisX: 0,
+    sourisY: 0,
+    cote: 0,
+    bouge: false,
+    gel: false,
+    dort: false,
+    vise: but,
+    attend: !!film,
+  };
   const place = { x: but, v: 0 };
   const prets = new Set();
   let naissance = 0; // le moment de la première image
   // le contact réunit tous les mondes ; en cours de visite, la Terre suffit et les autres arrivent ensuite
-  const montrable = (i) => (i === N ? prets.size === N || (naissance > 0 && prets.has(0)) : prets.has(i));
+  const montrable = (i) => (i === N ? prets.size === N || (naissance !== 0 && prets.has(0)) : prets.has(i));
   let complet = false; // tous les mondes sont construits
   let sale = true; // quelque chose a changé depuis la dernière image
   let perdu = false;
@@ -32,26 +46,9 @@ export async function demarrer(canvas, { L, H, zones, maxi, calme, but, film }, 
     dire({ type: "perdu" });
   });
 
-  // ---------- finesse de l'image : nette à l'arrêt, plus légère en mouvement si la carte graphique peine ----------
-  // « maxi » est la définition réelle de l'écran : c'est elle qu'on vise dès que la caméra est posée
-  const finesse = { route: maxi * 0.8, arret: maxi, mode: "", images: 0, ms: 0, cadence: 29 };
-  // Le temps que met la carte graphique, relevé sans la bloquer sur quelques images au calme
-  const temps = [];
-  let mesures = 0;
-  async function chronometrer() {
-    mesures++;
-    const depart = performance.now();
-    await stage.finir(() => new Promise((r) => setTimeout(r)));
-    temps.push(performance.now() - depart);
-    if (temps.length < 8) return;
-    const image = temps.sort((a, b) => a - b)[2];
-    dire({ type: "mesure", image, ...finesse });
-    if (image > 12) return;
-    // assez de marge : la définition réelle partout, à soixante images par seconde
-    finesse.route = finesse.arret;
-    finesse.cadence = 13;
-    finesse.mode = "";
-  }
+  // ---------- finesse de l'image : soixante images par seconde partout, un peu plus légère en mouvement ----------
+  // « maxi » est la définition réelle de l'écran ; à 90 %, l'œil ne voit pas la différence et le mouvement reste régulier
+  const finesse = { route: maxi * 0.8, arret: maxi * 0.9, mode: "", images: 0, ms: 0 };
   function regler(mode) {
     if (mode === finesse.mode) return;
     finesse.mode = mode;
@@ -71,7 +68,7 @@ export async function demarrer(canvas, { L, H, zones, maxi, calme, but, film }, 
     if (++finesse.images < 7 || ms > 250) return;
     finesse.ms = finesse.ms ? finesse.ms * 0.9 + ms * 0.1 : ms;
     if (finesse.images < 27) return;
-    const [limite, mini] = finesse.mode === "route" || finesse.cadence < 20 ? [25, maxi * 0.55] : [45, maxi * 0.62];
+    const [limite, mini] = finesse.mode === "route" ? [25, maxi * 0.55] : [28, maxi * 0.62];
     // pendant la construction, un ralentissement est normal
     if (finesse.ms > (complet ? limite : limite * 2) && finesse[finesse.mode] > mini) {
       finesse[finesse.mode] *= 0.87;
@@ -93,13 +90,14 @@ export async function demarrer(canvas, { L, H, zones, maxi, calme, but, film }, 
   }
   function dessiner(maintenant) {
     const ms = maintenant - derniere;
-    if (ms < (finesse.mode === "arret" ? finesse.cadence : 13)) return;
+    if (ms < 13) return;
     derniere = maintenant;
     const dt = Math.min(ms / 1000, 0.05);
     const vise = ordre.but + ordre.tire;
     if (calme) place.x = vise;
     else if (!ordre.gel) ressort(place, vise, dt, ordre.doigt);
-    if (perdu || ordre.dort || !montrable(ordre.but)) return;
+    // en coulisse : le film est devant, on se contente de bâtir
+    if (perdu || ordre.attend || ordre.dort || !montrable(ordre.but)) return;
     if (calme && !sale) return;
     sale = false;
     if (!naissance) {
@@ -131,8 +129,6 @@ export async function demarrer(canvas, { L, H, zones, maxi, calme, but, film }, 
     stage.render(calme ? 2 : (maintenant - naissance) / 1000 + 2, calme ? 0 : dt, borner(place.x / N, 0, 1));
     raconter();
     surveiller(ms);
-    // tout est construit et la caméra est posée : bon moment pour mesurer
-    if (complet && repos > 0.5 && mesures < 8) chronometrer();
     return true;
   }
   // où sont les choses à l'écran, pour les légendes et la souris
@@ -162,14 +158,16 @@ export async function demarrer(canvas, { L, H, zones, maxi, calme, but, film }, 
     const traduction = stage.traduire(monde.matieres());
     const reste = new Set(monde.worlds.keys());
     while (reste.size) {
-      const vise = Math.min(ordre.but, N - 1);
+      const vise = Math.min(ordre.vise, N - 1);
       const i = [...reste].sort((a, b) => Math.abs(a - vise) - Math.abs(b - vise) || b - a)[0];
       reste.delete(i);
       await monde.batir(i);
       if (!prets.size) await traduction;
       await stage.chauffer(monde.worlds[i].g, i / N);
       prets.add(i);
-      if (montrable(ordre.but)) ceder();
+      if (!ordre.attend && montrable(ordre.but)) ceder();
+      // toute la chaîne une première fois, à l'abri derrière le film
+      if (ordre.attend && prets.size === 1) stage.render(2, 0, 0);
       sale = true;
       dire({ type: "pret", etape: i, legendes: monde.legendes(i).map(([, ...reste]) => reste) });
       await pause();
@@ -183,9 +181,13 @@ export async function demarrer(canvas, { L, H, zones, maxi, calme, but, film }, 
     image,
     recevoir(m) {
       sale = true;
-      if (m.type === "ordre") ordre = m;
-      else if (m.type === "horloge") horloge = m;
-      else if (m.type === "film") stage.film = m.film;
+      if (m.type === "ordre") {
+        ordre = m;
+        if (!m.attend && prets.size && montrable(m.but)) ceder();
+      } else if (m.type === "horloge") {
+        horloge = m;
+        if (m.debut) stage.elan = 1;
+      } else if (m.type === "film") stage.film = m.film;
       else if (m.type === "relais" && stage.film) stage.film.fin = derniere + 350;
       else if (m.type === "poser") {
         place.x = m.x;

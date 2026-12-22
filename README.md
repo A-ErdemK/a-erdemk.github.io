@@ -21,7 +21,7 @@ Chaque projet est un petit monde en 3D. On passe de l'un à l'autre avec la mole
 | `assets/js/scene/mondes.js` | La Terre, les sept mondes et la caméra |
 | `assets/img/etapes/` | Une image fixe par étape, en version large et téléphone |
 
-Les mondes sont construits en code, sans modèle 3D à télécharger. Toute la 3D tourne dans un Web Worker avec OffscreenCanvas : la page répond toujours, même pendant la construction. La Terre est prête en premier, les autres mondes se bâtissent ensuite, un petit morceau après chaque image. Si le navigateur ne permet pas ce fil séparé, le même moteur tourne dans la page.
+Les mondes sont construits en code, sans modèle 3D à télécharger. Toute la 3D tourne dans un Web Worker avec OffscreenCanvas : la page répond toujours, même pendant la construction. La Terre est prête en premier, les autres mondes se bâtissent ensuite, un petit morceau après chaque image. Si le navigateur ne permet pas ce fil séparé, le même moteur tourne dans la page. À l'arrivée, un court film de la Terre joue pendant que la 3D se prépare ; elle reprend ensuite à la même seconde et au même cadrage.
 
 L'image est calculée à la définition réelle de l'écran, un peu moins pendant les déplacements si la carte graphique peine. L'image fixe de l'étape s'affiche pendant le chargement, ou à la place de la 3D si l'appareil n'a pas de quoi la dessiner. Sans JavaScript, la page se lit de haut en bas.
 

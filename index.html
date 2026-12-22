@@ -50,16 +50,30 @@
         <img class="affiche" src="assets/img/etapes/0.webp" width="2112" height="880" alt="" fetchpriority="high"
       /></picture>
       <script>
-        // La Terre bouge dès l'ouverture : un court film du même monde, le temps que la 3D prenne le relais
+        // La Terre arrive en tournant : un film du même monde joue pendant que la 3D se prépare, cachée.
+        // Tant qu'il n'a pas démarré, seul le ciel est visible : jamais d'image figée.
         if (!matchMedia("(prefers-reduced-motion: reduce)").matches && !navigator.connection?.saveData) {
+          const page = document.documentElement;
+          const haut = matchMedia("(max-aspect-ratio: 9/10)").matches;
           const film = document.createElement("video");
+          const montrer = () => page.classList.replace("attend-film", "film-joue");
+          const abandonner = () => {
+            if (!page.classList.contains("attend-film")) return;
+            film.remove();
+            page.classList.remove("attend-film");
+          };
+          page.classList.add("attend-film");
           film.className = "affiche film";
           film.muted = film.playsInline = true;
           film.preload = "auto";
+          film.dataset.haut = haut;
           film.setAttribute("aria-hidden", "true");
-          film.src = `assets/img/terre-${matchMedia("(max-aspect-ratio: 9/10)").matches ? "telephone" : "large"}.mp4`;
+          film.src = `assets/img/terre-${haut ? "telephone" : "large"}.mp4`;
           document.currentScript.before(film);
-          film.play().catch(() => film.remove());
+          if (film.requestVideoFrameCallback) film.requestVideoFrameCallback(montrer);
+          else film.addEventListener("playing", montrer, { once: true });
+          film.play().catch(abandonner);
+          setTimeout(abandonner, 4000);
         }
       </script>
       <div class="voile"></div>

@@ -33,6 +33,9 @@ const etroit = matchMedia("(max-width: 820px)");
 const debout = matchMedia("(max-aspect-ratio: 9/10)");
 
 let but = 0; // l'étape demandée
+let cible = 0; // l'étape où va la caméra : elle attend que le monde demandé soit prêt
+let geste = false; // le visiteur a touché à la scène
+let complet = false; // tous les mondes sont prêts
 const place = { x: 0, v: 0 }; // la position réelle de la caméra, entre deux étapes, et sa vitesse
 let tire = 0; // le doigt qui tire la scène
 let saut = 0;
@@ -45,6 +48,8 @@ let vue = null; // la dernière image : où sont les mondes et les points à lé
 const textes = []; // les légendes de chaque monde prêt
 const montrable = (i) => (i === DERNIERE ? textes.filter(Boolean).length === DERNIERE || (en3D() && !!textes[0]) : !!textes[i]);
 const en3D = () => racine.classList.contains("pret");
+// quelque chose bouge à l'écran : le film ou la 3D
+const vivant = () => !calme && !racine.classList.contains("sans-3d") && (en3D() || !!film);
 
 // ---------- adresse ----------
 let ajoutee = false;
@@ -65,29 +70,40 @@ function lireAdresse() {
 }
 
 // ---------- étapes ----------
-function aller(i, vite) {
+function aller(i) {
   i = borner(i, 0, DERNIERE);
   if (i === but) return;
   const precedente = but;
   but = i;
-  // ce monde n'est pas encore construit : son image fixe prend le relais
+  // le texte change tout de suite ; la caméra part dès que le monde est prêt, et d'ici là tout continue de bouger
+  if (vivant()) {
+    afficher(precedente);
+    partir();
+    return;
+  }
+  cible = i;
   if (!montrable(i)) {
     racine.classList.remove("pret");
     legender(true);
   }
   afficher(precedente);
-  if (vite || calme || !en3D()) poser(i);
-  else if (Math.abs(i - place.x) > 1.6) {
-    // loin : un fondu, puis l'arrivée sur la bonne étape
-    const numero = ++saut;
-    voile.style.setProperty("--voile", HORIZONS[i]);
-    voile.classList.add("mis");
-    setTimeout(() => {
-      if (numero !== saut) return;
-      poser(but - Math.sign(i - precedente) * 0.4);
-      requestAnimationFrame(() => requestAnimationFrame(() => voile.classList.remove("mis")));
-    }, 240);
-  }
+  poser(i);
+}
+function partir() {
+  if (cible === but || !en3D() || !montrable(but)) return;
+  const depuis = cible;
+  cible = but;
+  racine.classList.toggle("nuit", cible === NUIT);
+  if (Math.abs(cible - place.x) <= 1.6) return;
+  // loin : un fondu, puis l'arrivée sur la bonne étape
+  const numero = ++saut;
+  voile.style.setProperty("--voile", HORIZONS[cible]);
+  voile.classList.add("mis");
+  setTimeout(() => {
+    if (numero !== saut) return;
+    poser(cible - Math.sign(cible - depuis) * 0.4);
+    requestAnimationFrame(() => requestAnimationFrame(() => voile.classList.remove("mis")));
+  }, 240);
 }
 function poser(x) {
   place.x = x;
@@ -104,7 +120,7 @@ function afficher(precedente) {
   });
   boutonsPlan.forEach((b, i) => (i === but ? b.setAttribute("aria-current", "step") : b.removeAttribute("aria-current")));
   racine.classList.toggle("parti", but > 0);
-  racine.classList.toggle("nuit", but === NUIT);
+  racine.classList.toggle("nuit", cible === NUIT);
   nomSite.inert = but === 0 || !!ouverte;
   annonce.textContent = `${NOMS[but]}, étape ${but + 1} sur ${etapes.length}`;
   main.versX = main.versY = 0;
@@ -114,7 +130,7 @@ function afficher(precedente) {
 
 // l'image fixe d'une étape : visible pendant le chargement, ou si la 3D n'est pas disponible
 function poserAffiche() {
-  if (en3D()) return;
+  if (en3D() || vivant()) return;
   const url = `assets/img/etapes/${but}${debout.matches ? "-t" : ""}.webp`;
   const source = affiche.previousElementSibling;
   if (but) rangerFilm();
@@ -136,7 +152,7 @@ function caler() {
   if (!debout.matches) {
     const k = Math.max(L / image.l, H / image.h);
     cadre = [(L - image.l * k) / 2, (H - image.h * k) / 2, image.l * k, image.h * k];
-  } else if (but === 0 && zones.length) {
+  } else if (cible === 0 && zones.length) {
     // en hauteur, la Terre se place selon la hauteur du texte
     const [haut, bas] = zones[0];
     const libre = Math.max(0.2, bas - haut);
@@ -151,7 +167,7 @@ function caler() {
   moteur?.dire({ type: "film", film: vueFilm() });
 }
 const vueFilm = () => {
-  if (calme || !cadre || but) return null;
+  if (calme || !cadre || cible) return null;
   const image = debout.matches ? HAUT : LARGE;
   return { part: 1, cadre, aspect: image.l / image.h, portrait: debout.matches, zones: zones.map(() => image.zone) };
 };
@@ -164,10 +180,10 @@ function donnerHeure(maintenant, { mediaTime }) {
 function rangerFilm() {
   if (!film) return;
   moteur?.dire({ type: "horloge", debut: 0 });
+  // en pause et invisible, mais gardé : le détruire figerait l'écran un dixième de seconde
   film.pause();
-  film.removeAttribute("src");
-  film.load();
-  film.remove();
+  film.classList.add("fini");
+  racine.classList.remove("film-joue");
   film = null;
 }
 
@@ -190,7 +206,7 @@ function montrer(ancre) {
   if (!ouverte) retour = document.activeElement;
   ouverte = ancre;
   const i = PROJETS.indexOf(ancre);
-  if (i > 0) aller(i, !en3D());
+  if (i > 0) aller(i);
   $$(".page", corps).forEach((p) => p.classList.toggle("on", p.id === ancre));
   $(".fiche__rang").textContent = i > 0 ? `Projet ${i} sur 7` : "";
   suite.hidden = i < 1;
@@ -287,6 +303,7 @@ site.addEventListener("pointerdown", (e) => {
   const image = e.target === canvas;
   const souris = e.pointerType === "mouse";
   if (souris && !image) return;
+  geste = true;
   if (souris) canvas.setPointerCapture(e.pointerId);
   appui = { id: e.pointerId, x: e.clientX, y: e.clientY, avantX: e.clientX, avantY: e.clientY, t: e.timeStamp, image, doigt: !souris };
 });
@@ -559,10 +576,19 @@ function boucle(maintenant) {
   const ici = `translateX(${(places[i] + (places[i + 1] - places[i]) * (place.x - i)).toFixed(1)}px)`;
   if (repere.style.transform !== ici) repere.style.transform = ici;
 
+  partir();
+  // le film n'a pas pu jouer : l'image fixe le remplace
+  if (film && !film.isConnected) {
+    film = null;
+    poserAffiche();
+  }
   if (!moteur) return;
+  if (ouverte || tire) geste = true;
   const m = {
     type: "ordre",
-    but,
+    but: cible,
+    vise: but,
+    attend: enCoulisse(),
     tire,
     doigt: !!appui?.doigt,
     mainX: main.x,
@@ -582,8 +608,14 @@ function boucle(maintenant) {
   if (film && !film.requestVideoFrameCallback && !film.paused && !en3D())
     moteur?.dire({ type: "horloge", debut: performance.timeOrigin + maintenant - film.currentTime * 1000, duree: film.duration * 1000 });
 }
+// La 3D reste cachée derrière le film tant qu'elle travaille encore, sauf si le visiteur avance ou attrape la Terre
+function enCoulisse() {
+  if (!film || calme || en3D()) return false;
+  if (but) return !(textes[0] && (but === DERNIERE || textes[but]));
+  return !geste && !complet && !film.ended && !(film.duration - film.currentTime < 1.5);
+}
 function deplacer(dt, maintenant) {
-  const vise = but + tire;
+  const vise = cible + tire;
   if (calme) place.x = vise;
   else if (!voile.classList.contains("mis")) ressort(place, vise, dt, !!appui?.doigt);
   if (main.tourne) return;
@@ -605,25 +637,30 @@ function reguliere() {
   chauffe.debut ||= t;
   chauffe.suite = t - chauffe.avant < 60 ? chauffe.suite + 1 : 0;
   chauffe.avant = t;
-  return !film || chauffe.suite > 7 || t - chauffe.debut > 1500;
+  return !film || chauffe.suite > (geste || but ? 1 : 5) || t - chauffe.debut > 1500;
 }
 let releve = false;
 function relever() {
-  if (!but || calme) {
+  if (!cible || calme) {
     racine.classList.add("pret");
     moteur.dire({ type: "relais" });
+    // le voyage commence aussitôt : pas de fondu, les deux images sont identiques
+    if (cible !== but) {
+      racine.classList.add("net");
+      setTimeout(() => racine.classList.remove("net"), 100);
+    }
     setTimeout(rangerFilm, 600);
     return;
   }
   // une image fixe d'un monde qui a bougé depuis : un voile entre les deux, pour ne jamais voir double
   releve = true;
   const numero = ++saut;
-  voile.style.setProperty("--voile", HORIZONS[but]);
+  voile.style.setProperty("--voile", HORIZONS[cible]);
   voile.classList.add("mis");
   setTimeout(() => {
     releve = false;
     if (numero !== saut) return;
-    if (moteur && montrable(but)) racine.classList.add("pret", "net");
+    if (moteur && montrable(cible)) racine.classList.add("pret", "net");
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
         racine.classList.remove("net");
@@ -636,9 +673,10 @@ function ecouter(m) {
   if (m.type === "image") {
     vue = m;
     // la bonne image est dessinée : l'image fixe peut s'effacer
-    if (!en3D() && !releve && m.but === but && montrable(but) && Math.abs(m.x - but) < 0.01 && reguliere()) relever();
+    if (!en3D() && !releve && m.but === cible && montrable(cible) && Math.abs(m.x - cible) < 0.01 && reguliere()) relever();
     if (en3D()) legender(main.tourne ? false : Math.abs(m.x - but - tire) > 0.03);
-  } else if (m.type === "pret") textes[m.etape] = m.legendes;
+  } else if (m.type === "complet") complet = true;
+  else if (m.type === "pret") textes[m.etape] = m.legendes;
   else if (m.type === "echec") renoncer(m.raison);
   else if (m.type === "perdu") sans3D();
 }
@@ -649,7 +687,7 @@ const depart = () => ({
   zones,
   maxi: Math.min(devicePixelRatio || 1, 2),
   calme,
-  but,
+  but: cible,
   film: vueFilm(),
 });
 // Dans un fil séparé si le navigateur le permet : la page répond toujours, même quand la 3D travaille
@@ -681,8 +719,10 @@ function renoncer(raison) {
   moteur.arreter();
   moteur = null;
   vue = null;
+  complet = false;
   textes.length = 0;
   racine.classList.remove("pret");
+  if (!film) cible = but;
   const neuve = canvas.cloneNode();
   canvas.replaceWith(neuve);
   canvas = neuve;
@@ -695,6 +735,8 @@ function sans3D(raison) {
   textes.length = 0;
   racine.classList.remove("pret");
   racine.classList.add("sans-3d");
+  cible = but;
+  poser(but);
   poserAffiche();
   legender(true);
 }
@@ -702,6 +744,8 @@ function sans3D(raison) {
 // ---------- départ ----------
 addEventListener("popstate", lireAdresse);
 addEventListener("resize", () => {
+  // le film est cadré pour un seul sens d'écran
+  if (film && film.dataset.haut !== String(debout.matches)) rangerFilm();
   mesurerPlan();
   legendee = -1;
   if (ouverte) isoler(true);
@@ -713,7 +757,6 @@ mesurerPlan();
 afficher();
 lireAdresse();
 requestAnimationFrame(boucle);
-// d'abord le film à l'écran, ensuite le gros du travail
 let lance = false;
 function lancer() {
   if (lance) return;
@@ -721,10 +764,11 @@ function lancer() {
   if (canvas.transferControlToOffscreen && window.Worker) demarrerAPart();
   else demarrerIci();
 }
+// d'abord la première image de la Terre qui tourne, ensuite le gros du travail
 if (film?.requestVideoFrameCallback) {
   film.requestVideoFrameCallback((...a) => {
     donnerHeure(...a);
-    requestAnimationFrame(() => requestAnimationFrame(lancer));
+    setTimeout(lancer, 60);
   });
-  setTimeout(lancer, 700);
+  setTimeout(lancer, 1000);
 } else lancer();

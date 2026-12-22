@@ -340,9 +340,9 @@ async function modeler(fine, lights) {
   });
   cm.userData.peinture = true;
   mesh(cab, cm, null, null, G);
-  const black = new THREE.MeshPhysicalMaterial({ color: "#0a0a0c", roughness: 0.45, clearcoat: 0.4 }),
+  const black = new THREE.MeshStandardMaterial({ color: "#0a0a0c", roughness: 0.36 }),
     rub = new THREE.MeshStandardMaterial({ color: "#101012", roughness: 0.85 }),
-    rim = new THREE.MeshPhysicalMaterial({ color: "#d4d7db", metalness: 0.9, roughness: 0.28 }),
+    rim = new THREE.MeshStandardMaterial({ color: "#d4d7db", metalness: 0.9, roughness: 0.28 }),
     in2 = new THREE.MeshStandardMaterial({ color: "#050506", roughness: 1 });
   mesh(new THREE.BoxGeometry(1.5, 0.4, L * 0.86), in2, [0, 0.42, 0], null, G);
   await souffle();

@@ -185,6 +185,8 @@ export const pause = () =>
     else suite();
   });
 export const souffle = () => (performance.now() - debut < duree ? undefined : pause());
+// entre deux envois à la carte graphique : elle a le temps d'afficher une image
+const repit = () => (cale ? pause() : new Promise((r) => setTimeout(r, 14)));
 // un premier monde est prêt : désormais, le travail attend derrière les images
 export const ceder = () => {
   cale = true;
@@ -663,10 +665,10 @@ export class Stage {
     groupe.traverse((o) => o.isMesh && formes.push(o.geometry));
     let envoye = 0;
     for (const g of formes) {
-      // environ un mégaoctet et demi par image
-      if (envoye > 1.5e6) {
+      // moins d'un mégaoctet par image
+      if (envoye > 8e5) {
         envoye = 0;
-        await pause();
+        await repit();
       }
       for (const a of [g.index, ...Object.values(g.attributes)]) envoye += a?.array.byteLength || 0;
       this.envoi.geometry = g;
@@ -676,12 +678,40 @@ export class Stage {
     }
     this.envoi.geometry = this.rien;
     await this.finir();
-    this.world.update(2, 0.016, etape, this.soft, this);
-    R.shadowMap.needsUpdate = true;
-    cible();
-    R.render(this.world.scene, this.camera);
-    R.setRenderTarget(null);
-    await this.finir();
+    const pieces = [],
+      images = new Set();
+    groupe.traverse((o) => {
+      if (!o.isMesh) return;
+      pieces.push(o);
+      for (const m of [].concat(o.material)) for (const k in m) if (m[k]?.isTexture) images.add(m[k]);
+    });
+    for (const t of images) {
+      if (!t.image) continue;
+      R.initTexture(t);
+      await repit();
+    }
+    // le premier dessin de chaque pièce est le plus cher : trois par image, une seule si elle est vernie, sur un coin de toile
+    const toutes = [...pieces];
+    toutes.forEach((o) => o.layers.set(5));
+    const vernie = (o) => [].concat(o.material).some((m) => m.isMeshPhysicalMaterial);
+    pieces.sort((a, b) => vernie(a) - vernie(b));
+    while (pieces.length) {
+      const lot = pieces.splice(0, vernie(pieces[Math.min(2, pieces.length - 1)]) ? 1 : 3);
+      lot.forEach((o) => o.layers.set(0));
+      this.essai = true;
+      this.world.update(2, 0.016, etape, this.soft, this);
+      this.essai = false;
+      R.shadowMap.needsUpdate = true;
+      this.rt.viewport.set(0, 0, 160, 90);
+      cible();
+      R.render(this.world.scene, this.camera);
+      R.setRenderTarget(null);
+      this.rt.viewport.set(0, 0, this.rt.width, this.rt.height);
+      lot.forEach((o) => o.layers.set(5));
+      await repit();
+    }
+    toutes.forEach((o) => o.layers.set(0));
+    await this.finir(repit);
   }
   // le halo des lumières : la nuit seulement, il ne se voit pas en plein jour
   halo(force) {
