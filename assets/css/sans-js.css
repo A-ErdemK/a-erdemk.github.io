@@ -1,0 +1,61 @@
+/* Sans JavaScript : la page se lit de haut en bas, tout le contenu est là */
+html,
+body {
+  height: auto;
+  overflow: auto;
+  background: #fff;
+}
+.site {
+  height: auto;
+  overflow: visible;
+}
+#scene,
+.affiche,
+.voile,
+.plan,
+.legendes,
+.fiche__haut,
+.fiche__suite,
+.demo,
+.copier,
+[data-pas],
+.aide,
+.etape[data-projet] {
+  display: none;
+}
+.tete,
+main,
+.etape,
+.fiche,
+.fiche__corps {
+  position: static;
+}
+.nom {
+  opacity: 1;
+  visibility: visible;
+}
+main {
+  padding: 40px var(--marge);
+}
+.etape,
+.fiche {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+.etape + .etape {
+  margin-top: 48px;
+}
+.fiche {
+  width: auto;
+  max-width: 860px;
+}
+.fiche__corps {
+  overflow: visible;
+}
+.page {
+  display: block;
+}
+.page + .page {
+  margin-top: 72px;
+}

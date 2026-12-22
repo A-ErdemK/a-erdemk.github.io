@@ -1,406 +1,687 @@
 <!doctype html>
 <html lang="fr">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Erdem Kurac, développeur</title>
-  <meta name="description" content="Erdem Kurac, développeur en 3e année de BUT Informatique à Orléans. Sept projets, dont quatre à essayer directement sur la page.">
-  <link rel="canonical" href="https://a-erdemk.github.io/">
-  <meta property="og:type" content="website">
-  <meta property="og:url" content="https://a-erdemk.github.io/">
-  <meta property="og:title" content="Erdem Kurac, développeur">
-  <meta property="og:description" content="Sept projets, dont quatre à essayer directement sur la page.">
-  <meta property="og:image" content="https://a-erdemk.github.io/assets/img/og.png">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="theme-color" content="#111312">
-  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Bricolage+Grotesque:opsz,wght@12..96,700&display=swap">
-  <link rel="stylesheet" href="assets/css/style.css">
-  <script>
-    // Thème choisi avant l'affichage pour éviter un flash
-    (function () {
-      var q = new URLSearchParams(location.search), d = document.documentElement, t = null;
-      try { t = localStorage.getItem("theme"); } catch (e) {}
-      if (q.get("theme")) t = q.get("theme");
-      if (t !== "light" && t !== "dark") { t = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"; d.dataset.themeAuto = "1"; }
-      d.dataset.theme = t;
-    })();
-  </script>
-</head>
-<body>
-  <a class="skip" href="#projets">Aller aux projets</a>
-  <!-- Icônes des projets -->
-  <svg class="sprite" aria-hidden="true" focusable="false">
-    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v3.5M21 12v2.5"/></symbol>
-    <symbol id="i-flow" viewBox="0 0 24 24"><circle cx="4.5" cy="12" r="2.3"/><circle cx="12" cy="12" r="2.3"/><circle cx="19.5" cy="12" r="2.3"/><path d="M6.8 12h2.9M14.3 12h2.9"/></symbol>
-    <symbol id="i-dna" viewBox="0 0 24 24"><path d="M8 3c0 4.5 8 4.5 8 9s-8 4.5-8 9M16 3c0 4.5-8 4.5-8 9s8 4.5 8 9"/><path d="M9.2 6.5h5.6M9.2 17.5h5.6"/></symbol>
-    <symbol id="i-car" viewBox="0 0 24 24"><path d="M2.5 15.5v-3l3-4.5h9.5l3.5 4.5h1.5a1.5 1.5 0 0 1 1.5 1.5v1.5"/><path d="M5 15.5h11.5"/><circle cx="7.5" cy="16" r="2"/><circle cx="18" cy="16" r="2"/></symbol>
-    <symbol id="i-curve" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="m6.5 15 3.5-4 3 2.5 4.5-5.5"/></symbol>
-    <symbol id="i-candles" viewBox="0 0 24 24"><path d="M7 3.5v17M12 6v14M17 3v13"/><rect x="5.2" y="8" width="3.6" height="7" rx="0.8"/><rect x="10.2" y="10.5" width="3.6" height="5" rx="0.8"/><rect x="15.2" y="5.5" width="3.6" height="6.5" rx="0.8"/></symbol>
-    <symbol id="i-back" viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></symbol>
-    <symbol id="i-in" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M8 10.5v6M8 7.6v.1M11.5 16.5v-3.4c0-1.6 1-2.6 2.4-2.6s2.1 1 2.1 2.6v3.4M11.5 10.5v6"/></symbol>
-    <symbol id="i-gh" viewBox="0 0 24 24"><path d="M9 19c-4 1.3-4-2-5.5-2.5M14.5 21v-3.2c0-1 .1-1.5-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.3 4.3 0 0 0-.1-3.2s-1-.3-3.4 1.3a11.6 11.6 0 0 0-6.2 0C6.1 3.1 5.1 3.4 5.1 3.4a4.3 4.3 0 0 0-.1 3.2A4.6 4.6 0 0 0 3.7 9.8c0 4.6 2.7 5.7 5.5 6-.6.5-.6 1.2-.5 2V21"/></symbol>
-    <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5Z"/><path d="M14 3.5v5h5M9 13h6M9 16.5h4"/></symbol>
-    <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="m4 7.5 8 6 8-6"/></symbol>
-  </svg>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Erdem Kurac, développeur</title>
+    <meta
+      name="description"
+      content="Erdem Kurac, développeur en 3e année de BUT Informatique à Orléans. Sept projets à visiter, dont quatre à essayer directement sur la page."
+    />
+    <link rel="canonical" href="https://a-erdemk.github.io/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="fr_FR" />
+    <meta property="og:url" content="https://a-erdemk.github.io/" />
+    <meta property="og:title" content="Erdem Kurac, développeur" />
+    <meta
+      property="og:description"
+      content="Sept projets, un monde pour chacun. Je cherche un stage de fin d’études dès le 15 février 2027."
+    />
+    <meta property="og:image" content="https://a-erdemk.github.io/assets/img/partage.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#7fa9c8" />
+    <link rel="icon" href="assets/img/icone.svg" type="image/svg+xml" />
+    <link rel="preload" href="assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="assets/css/style.css" />
+    <script>
+      document.documentElement.classList.add("js");
+    </script>
+    <script type="importmap">
+      { "imports": { "three": "./assets/vendor/three/three.module.min.js", "three/addons/": "./assets/vendor/three/" } }
+    </script>
+    <link rel="modulepreload" href="assets/vendor/three/three.module.min.js" />
+    <link rel="modulepreload" href="assets/js/scene/stage.js" />
+    <link rel="modulepreload" href="assets/js/scene/matiere.js" />
+    <link rel="modulepreload" href="assets/js/scene/objets.js" />
+    <link rel="modulepreload" href="assets/js/scene/voiture.js" />
+    <link rel="modulepreload" href="assets/js/scene/mondes.js" />
+  </head>
+  <body>
+    <a class="saut" href="#projets">Aller à la liste des projets</a>
+    <div class="site">
+      <canvas id="scene" aria-hidden="true"></canvas>
+      <picture
+        ><source media="(max-aspect-ratio: 9/10)" srcset="assets/img/etapes/0-t.webp" />
+        <img class="affiche" src="assets/img/etapes/0.webp" width="1600" height="890" alt="" fetchpriority="high"
+      /></picture>
+      <div class="voile"></div>
+      <header class="tete">
+        <a class="nom" href="#">Erdem Kurac</a>
+        <nav aria-label="Menu">
+          <a href="#projets">Projets</a><a href="#parcours">Parcours</a
+          ><a href="assets/cv-erdem-kurac.pdf" target="_blank" rel="noopener">Mon CV</a><a href="#contact">Contact</a>
+        </nav>
+      </header>
 
-  <!-- Fond : une grille de points qui s'allume autour du curseur -->
-  <canvas class="matrix" data-matrix aria-hidden="true"></canvas>
+      <main>
+        <section class="etape on" aria-label="Accueil">
+          <img class="photo" src="assets/img/erdem.webp" width="200" height="200" alt="Photo d’Erdem Kurac" />
+          <h1>Erdem Kurac</h1>
+          <p>Développeur, en 3e année de BUT Informatique à Orléans. Je cherche un stage de fin d’études dès le 15 février 2027.</p>
+          <div class="boutons">
+            <button class="b" type="button" data-pas="1">Commencer la visite</button
+            ><a class="b creux" href="assets/cv-erdem-kurac.pdf" target="_blank" rel="noopener">Mon CV</a>
+          </div>
+          <p class="aide">
+            Sept projets, un monde pour chacun. <span class="souris">Faites défiler pour passer au suivant.</span
+            ><span class="doigt">Glissez le doigt pour passer au suivant.</span> <a href="#projets">Pressé ? Voir la liste</a>
+          </p>
+        </section>
+        <section class="etape" data-projet="portail" aria-label="Portail Infra">
+          <p class="rang"><b>Projet 1 sur 7</b>, stage à l’hôpital de Gien</p>
+          <h2>Portail Infra</h2>
+          <p>L’application qui range et protège les mots de passe des serveurs d’un hôpital.</p>
+          <p class="outils">Fait avec Vue 3, Flask, Active Directory</p>
+          <div class="boutons">
+            <a class="b" href="#portail">Voir et essayer</a><button class="b creux" type="button" data-pas="1">Projet suivant</button>
+          </div>
+        </section>
+        <section class="etape" data-projet="echecs" aria-label="Échecs en réseau">
+          <p class="rang"><b>Projet 2 sur 7</b>, projet d’équipe</p>
+          <h2>Échecs en réseau</h2>
+          <p>Un jeu d’échecs à deux, en ligne, où chaque coup est envoyé chiffré.</p>
+          <p class="outils">Fait avec Python, sockets, AES-GCM</p>
+          <div class="boutons">
+            <a class="b" href="#echecs">Voir et essayer</a><button class="b creux" type="button" data-pas="1">Projet suivant</button>
+          </div>
+        </section>
+        <section class="etape" data-projet="pipeline" aria-label="Data Pipeline">
+          <p class="rang"><b>Projet 3 sur 7</b>, projet d’équipe, en cours</p>
+          <h2>Data Pipeline</h2>
+          <p>Un logiciel qui transforme des mesures de laboratoire en courbes.</p>
+          <p class="outils">Fait avec Python, PyQt6, PostgreSQL</p>
+          <div class="boutons">
+            <a class="b" href="#pipeline">Voir le projet</a><button class="b creux" type="button" data-pas="1">Projet suivant</button>
+          </div>
+        </section>
+        <section class="etape" data-projet="cicd" aria-label="Chaîne CI/CD">
+          <p class="rang"><b>Projet 4 sur 7</b>, projet de cours</p>
+          <h2>Chaîne CI/CD</h2>
+          <p>Chaque modification du code est testée, vérifiée, puis mise en ligne automatiquement.</p>
+          <p class="outils">Fait avec GitHub Actions, Docker</p>
+          <div class="boutons">
+            <a class="b" href="#cicd">Voir et essayer</a><button class="b creux" type="button" data-pas="1">Projet suivant</button>
+          </div>
+        </section>
+        <section class="etape" data-projet="jurassique" aria-label="Le Parc du Jurassique">
+          <p class="rang"><b>Projet 5 sur 7</b>, projet d’équipe</p>
+          <h2>Le Parc du Jurassique</h2>
+          <p>Le logiciel d’un laboratoire de paléontologie, du matériel jusqu’à l’analyse d’ADN.</p>
+          <p class="outils">Fait avec Flask, MySQL</p>
+          <div class="boutons">
+            <a class="b" href="#jurassique">Voir et essayer</a><button class="b creux" type="button" data-pas="1">Projet suivant</button>
+          </div>
+        </section>
+        <section class="etape" data-projet="prestige" aria-label="Prestige Auto">
+          <p class="rang"><b>Projet 6 sur 7</b>, projet de cours, en binôme</p>
+          <h2>Prestige Auto</h2>
+          <p>Le catalogue en ligne d’un garage de voitures de prestige.</p>
+          <p class="outils">Fait avec JavaScript, Rollup</p>
+          <div class="boutons">
+            <a class="b" href="#prestige">Voir le projet</a><button class="b creux" type="button" data-pas="1">Projet suivant</button>
+          </div>
+        </section>
+        <section class="etape" data-projet="bot" aria-label="Robot de trading">
+          <p class="rang"><b>Projet 7 sur 7</b>, projet personnel</p>
+          <h2>Robot de trading</h2>
+          <p>Un programme qui suit les marchés, testé sur des données passées.</p>
+          <p class="outils">Fait avec MQL5, Python</p>
+          <div class="boutons">
+            <a class="b" href="#bot">Voir le projet</a><button class="b creux" type="button" data-pas="1">Me contacter</button>
+          </div>
+        </section>
+        <section class="etape" data-contact aria-label="Contact">
+          <h2>On en parle ?</h2>
+          <p>Je cherche un stage de fin d’études de développeur, dès le 15 février 2027, pour 16 semaines minimum.</p>
+          <p class="mail">
+            <a href="mailto:kuracerdem@gmail.com">kuracerdem@gmail.com</a>
+            <button class="copier" type="button" data-copier="kuracerdem@gmail.com">Copier</button>
+          </p>
+          <div class="boutons">
+            <a class="b" href="mailto:kuracerdem@gmail.com?subject=Proposition%20de%20stage">M’écrire</a
+            ><a class="b creux" href="assets/cv-erdem-kurac.pdf" target="_blank" rel="noopener">Mon CV</a>
+          </div>
+          <p class="liens">
+            <a href="https://www.linkedin.com/in/erdem-kurac/" target="_blank" rel="noopener me">LinkedIn</a
+            ><a href="https://github.com/A-ErdemK" target="_blank" rel="noopener me">GitHub</a>
+          </p>
+        </section>
+      </main>
 
-  <header class="top">
-    <a class="top__name" href="#top">Erdem Kurac</a>
-    <nav class="top__nav" aria-label="Sections">
-      <a href="#projets">Projets</a>
-      <a href="#parcours">Parcours</a>
-      <a href="#contact">Contact</a>
-    </nav>
-    <button class="icon-btn" type="button" data-theme-toggle aria-label="Passer en thème clair">
-      <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
-      <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.6A8 8 0 0 1 9.4 4.5a8 8 0 1 0 10.1 10.1Z"/></svg>
-    </button>
-  </header>
+      <ul class="legendes" aria-hidden="true"></ul>
 
-  <main id="top">
-    <section class="intro" aria-labelledby="nom">
-      <div class="intro__who">
-        <div class="intro__id">
-          <img class="avatar" src="assets/img/erdem.webp" width="96" height="96" alt="Photo d'Erdem Kurac">
-          <h1 id="nom">Erdem Kurac</h1>
-        </div>
-        <p class="intro__role">Développeur, en 3e année de BUT Informatique à Orléans.</p>
-        <p class="intro__lead">J'aime construire des applications complètes, de la base de données jusqu'à l'interface, et soigner ce qui ne se voit pas, comme la sécurité et le déploiement.</p>
-      </div>
-      <div class="ticket">
-        <p class="ticket__kicker">Disponible pour</p>
-        <p class="ticket__what">Mon stage de fin d'études</p>
-        <p class="ticket__when" data-stage-dates>Dès le 15 février 2027, 16 semaines minimum</p>
-        <div class="ticket__actions">
-          <a class="btn btn--primary" href="mailto:kuracerdem@gmail.com?subject=Proposition%20de%20stage"><svg aria-hidden="true"><use href="#i-mail"/></svg>M'écrire</a>
-          <a class="btn" href="assets/cv-erdem-kurac.pdf" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-doc"/></svg>Mon CV</a>
-          <a class="btn" href="https://www.linkedin.com/in/erdem-kurac/" rel="me"><svg aria-hidden="true"><use href="#i-in"/></svg>LinkedIn</a>
-        </div>
-      </div>
-    </section>
-
-    <section id="projets" class="projects" aria-labelledby="projets-titre">
-      <div class="projects__head">
-        <h2 id="projets-titre">Projets</h2>
-        <div class="filters" role="group" aria-label="Filtrer les projets">
-          <button type="button" data-filter="tout" aria-pressed="true">Tout</button>
-          <button type="button" data-filter="web" aria-pressed="false">Web</button>
-          <button type="button" data-filter="securite" aria-pressed="false">Sécurité</button>
-          <button type="button" data-filter="devops" aria-pressed="false">DevOps</button>
-          <button type="button" data-filter="donnees" aria-pressed="false">Données</button>
-        </div>
-      </div>
-      <ul class="grid" data-grid>
-        <li class="grid__item grid__item--wide" data-cats="donnees"><a class="card" href="#pipeline" data-project="pipeline"><span class="card__visual"><span class="viz viz--branches" aria-hidden="true"><code>feat/parser-xps</code><code>feat/parser-raman</code><code>feat/visualisation</code></span></span><span class="card__body"><span class="card__tags"><span class="tag tag--live"><span class="live" aria-hidden="true"></span>En cours</span></span><span class="card__title">Desktop Data Pipeline</span><span class="card__text">L'application de bureau de notre SAE : des mesures de labo transformées en courbes.</span><span class="card__stack">Python, PyQt6, PostgreSQL</span></span></a></li>
-        <li class="grid__item" data-cats="web securite"><a class="card" href="#portail" data-project="portail"><span class="card__visual"><img src="assets/img/portail-infra.webp" width="1200" height="637" alt="" decoding="async"></span><span class="card__body"><span class="card__tags"><span class="tag">Stage</span><span class="tag tag--demo">Démo</span></span><span class="card__title">Portail Infra</span><span class="card__text">Les comptes techniques d'un hôpital, rangés et protégés.</span><span class="card__stack">Vue 3, Flask, LDAP</span></span></a></li>
-        <li class="grid__item" data-cats="securite"><a class="card" href="#echecs" data-project="echecs"><span class="card__visual"><img class="is-center" src="assets/img/echecs.webp" width="900" height="897" alt="" decoding="async"></span><span class="card__body"><span class="card__tags"><span class="tag">SAE</span><span class="tag tag--demo">Démo</span></span><span class="card__title">Échecs en réseau</span><span class="card__text">Une partie en ligne où chaque coup passe chiffré.</span><span class="card__stack">Python, sockets, AES-GCM</span></span></a></li>
-        <li class="grid__item" data-cats="devops"><a class="card" href="#cicd" data-project="cicd"><span class="card__visual"><span class="viz viz--ci" aria-hidden="true"><i></i><i></i><i></i><i class="w"></i><i class="w"></i><i class="w"></i></span></span><span class="card__body"><span class="card__tags"><span class="tag">Module</span><span class="tag tag--demo">Démo</span></span><span class="card__title">Chaîne CI/CD</span><span class="card__text">Chaque modification testée, scannée, puis déployée.</span><span class="card__stack">GitHub Actions, Docker</span></span></a></li>
-        <li class="grid__item" data-cats="web donnees"><a class="card" href="#jurassique" data-project="jurassique"><span class="card__visual"><img src="assets/img/jurassique.webp" width="1200" height="606" alt="" decoding="async"></span><span class="card__body"><span class="card__tags"><span class="tag">SAE</span><span class="tag tag--demo">Démo</span></span><span class="card__title">Le Parc du Jurassique</span><span class="card__text">Un labo de paléontologie, jusqu'à l'analyse d'ADN.</span><span class="card__stack">Flask, MySQL</span></span></a></li>
-        <li class="grid__item" data-cats="web"><a class="card" href="#prestige" data-project="prestige"><span class="card__visual"><img src="assets/img/prestige-auto.webp" width="1200" height="758" alt="" decoding="async"></span><span class="card__body"><span class="card__tags"><span class="tag">Module</span></span><span class="card__title">Prestige Auto</span><span class="card__text">Un catalogue de voitures en JavaScript pur.</span><span class="card__stack">JavaScript, Rollup</span></span></a></li>
-        <li class="grid__item" data-cats="donnees"><a class="card" href="#bot" data-project="bot"><span class="card__visual"><svg class="viz viz--spark" data-spark viewBox="0 0 320 180" preserveAspectRatio="none" aria-hidden="true"></svg></span><span class="card__body"><span class="card__tags"><span class="tag">Perso</span></span><span class="card__title">Robot de trading</span><span class="card__text">301 trades simulés sur des données de 2022 à 2026.</span><span class="card__stack">MQL5, Python</span></span></a></li>
-      </ul>
-      <p class="projects__more"><b>Aussi en BUT :</b> une application web d'assurance (Python et MySQL, calcul de vétusté, rapports PDF) et une application mobile Flutter reliée à une base graphe Neo4j par une API Flask.</p>
-      <p class="projects__hint">Cliquez sur une carte pour ouvrir le projet. Celles qui portent <span class="tag tag--demo">Démo</span> s'essaient directement ici.</p>
-      <p class="sr-only" data-filter-status aria-live="polite"></p>
-    </section>
-
-    <section id="parcours" class="path" aria-labelledby="parcours-titre">
-      <h2 id="parcours-titre">Parcours</h2>
-      <div class="path__grid">
-        <ol class="timeline">
-          <li><p class="timeline__date">2021 à 2024</p><p class="timeline__what">Bac général, spécialités maths et physique, mention Bien. Lycée Durzy, Villemandeur</p></li>
-          <li><p class="timeline__date">2024 à 2027</p><p class="timeline__what">BUT Informatique, IUT d'Orléans</p></li>
-          <li><p class="timeline__date">Avril à juin 2026</p><p class="timeline__what">Stage de développeur en autonomie au Centre Hospitalier de Gien</p></li>
-          <li><p class="timeline__date">Juin à août 2026</p><p class="timeline__what">Job d'été : conducteur de ligne de conditionnement chez Louis Lemoine</p></li>
-          <li class="timeline__next"><p class="timeline__date">Février 2027, 16 semaines</p><p class="timeline__what">Stage de fin d'études, peut-être chez vous</p></li>
+      <nav class="plan" aria-label="Étapes de la visite">
+        <i class="repere" aria-hidden="true"></i>
+        <ol>
+          <li>
+            <button type="button" data-etape="0"><span>Accueil</span></button>
+          </li>
+          <li>
+            <button type="button" data-etape="1"><span>Portail Infra</span></button>
+          </li>
+          <li>
+            <button type="button" data-etape="2"><span>Échecs</span></button>
+          </li>
+          <li>
+            <button type="button" data-etape="3"><span>Data Pipeline</span></button>
+          </li>
+          <li>
+            <button type="button" data-etape="4"><span>CI/CD</span></button>
+          </li>
+          <li>
+            <button type="button" data-etape="5"><span>Jurassique</span></button>
+          </li>
+          <li>
+            <button type="button" data-etape="6"><span>Prestige Auto</span></button>
+          </li>
+          <li>
+            <button type="button" data-etape="7"><span>Trading</span></button>
+          </li>
+          <li>
+            <button type="button" data-etape="8"><span>Contact</span></button>
+          </li>
         </ol>
-        <dl class="skills">
-          <div><dt>Langages</dt><dd>Python, Java, C, C++, C#, JavaScript, TypeScript, PHP, Dart, SQL, Rust.</dd></div>
-          <div><dt>Back-end</dt><dd>Flask, Django et .NET, pour des API REST avec connexion JWT ou LDAP.</dd></div>
-          <div><dt>Interfaces</dt><dd>Vue 3, React, Tailwind CSS, HTML et CSS. Flutter pour le mobile, PyQt6 pour le bureau.</dd></div>
-          <div><dt>Données</dt><dd>MySQL, PostgreSQL, Oracle et PL/SQL, SQLite, Neo4j. Analyse avec pandas, NumPy et Matplotlib.</dd></div>
-          <div><dt>Sécurité</dt><dd>Chiffrement AES, échange de clés ECDH, mots de passe hachés, journal d'audit.</dd></div>
-          <div><dt>Outils</dt><dd>Git en équipe, Docker, GitHub Actions, tests automatisés, Active Directory, Linux et Windows.</dd></div>
-        </dl>
-      </div>
-      <div class="hobby">
-        <div class="tacho" data-tacho>
-          <svg viewBox="0 0 240 188" role="img" aria-label="Compte-tours, de 0 à 8 000 tours par minute" data-tacho-svg></svg>
-        </div>
-        <div class="hobby__text">
-          <h3 class="hobby__title">Hors du code</h3>
-          <p>Passionné de mécanique et d'automobile : le sujet de Prestige Auto tombait bien. J'analyse aussi les marchés financiers, d'où le robot de trading.</p>
-          <button class="btn hobby__rev" type="button" data-rev>Maintenir pour accélérer</button>
-        </div>
-      </div>
-    </section>
+      </nav>
 
-    <section id="contact" class="contact" aria-labelledby="contact-titre">
-      <h2 id="contact-titre">On en parle ?</h2>
-      <p>Une offre de stage, une question sur un projet : écrivez-moi.</p>
-      <div class="contact__actions">
-        <a class="btn btn--primary" href="mailto:kuracerdem@gmail.com?subject=Proposition%20de%20stage"><svg aria-hidden="true"><use href="#i-mail"/></svg>kuracerdem@gmail.com</a>
-        <button class="btn" type="button" data-copy="kuracerdem@gmail.com">Copier l'adresse</button>
-        <a class="btn" href="assets/cv-erdem-kurac.pdf" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-doc"/></svg>Mon CV</a>
-        <a class="btn" href="https://www.linkedin.com/in/erdem-kurac/" rel="me"><svg aria-hidden="true"><use href="#i-in"/></svg>LinkedIn</a>
-        <a class="btn" href="https://github.com/A-ErdemK" rel="me"><svg aria-hidden="true"><use href="#i-gh"/></svg>GitHub</a>
-      </div>
-    </section>
-  </main>
-
-  <!-- Fiche d'un projet : un panneau qui glisse par-dessus la page -->
-  <dialog class="sheet" data-sheet aria-label="Fiche du projet">
-    <div class="sheet__bar">
-      <button class="sheet__close" type="button" data-close><svg aria-hidden="true"><use href="#i-back"/></svg>Tous les projets</button>
-      <p class="sheet__count" data-count></p>
-      <div class="sheet__nav">
-        <button class="icon-btn" type="button" data-prev aria-label="Projet précédent"><svg aria-hidden="true"><use href="#i-back"/></svg></button>
-        <button class="icon-btn icon-btn--flip" type="button" data-next aria-label="Projet suivant"><svg aria-hidden="true"><use href="#i-back"/></svg></button>
-      </div>
-    </div>
-    <div class="sheet__scroll" data-sheet-scroll>
-      <article id="pipeline" class="detail" data-detail aria-labelledby="pipeline-titre" hidden>
-        <div class="detail__title">
-          <span class="app__icon ico--pipeline" aria-hidden="true"><svg><use href="#i-curve"/></svg></span>
-          <div><h2 id="pipeline-titre" tabindex="-1">Desktop Data Pipeline</h2><p class="detail__ctx">SAE de BUT 3 en équipe, depuis septembre 2026</p></div>
+      <aside class="fiche" aria-label="Fiche">
+        <div class="fiche__haut">
+          <p class="fiche__rang"></p>
+          <button class="b creux petit" type="button" data-fermer>Fermer</button>
         </div>
-        <div class="detail__body">
-          <div class="detail__text">
-            <p class="app__pitch">Notre SAE de 3e année : une application de bureau qui importe les mesures de trois appareils de laboratoire (XPS, Raman et électrochimie), les range dans une base PostgreSQL et les affiche en courbes.</p>
-            <ul class="app__points">
-              <li>Interface PyQt6, lecture des fichiers avec Pandas, base gérée par SQLAlchemy et Alembic.</li>
-              <li>Rôles, journal des actions, et exécutables pour Windows, macOS et Linux.</li>
-            </ul>
-            <p class="app__stack">Python, PyQt6, Pandas, PostgreSQL, SQLAlchemy, PyInstaller</p>
-          </div>
-          <div class="branches">
-            <p class="branches__title">Quelques branches du chantier</p>
+        <div class="fiche__corps">
+          <article id="projets" class="page">
+            <h2 tabindex="-1">Projets</h2>
+            <ol class="liste">
+              <li>
+                <a href="#portail"
+                  ><img src="assets/img/mondes/portail.webp" width="168" height="168" alt="" loading="lazy" /><span
+                    ><b>Portail Infra</b>L’application qui range et protège les mots de passe des serveurs d’un hôpital.
+                    <em>Démo à essayer.</em></span
+                  ></a
+                >
+              </li>
+              <li>
+                <a href="#echecs"
+                  ><img src="assets/img/mondes/echecs.webp" width="168" height="168" alt="" loading="lazy" /><span
+                    ><b>Échecs en réseau</b>Un jeu d’échecs à deux, en ligne, où chaque coup est envoyé chiffré.
+                    <em>Démo à essayer.</em></span
+                  ></a
+                >
+              </li>
+              <li>
+                <a href="#pipeline"
+                  ><img src="assets/img/mondes/pipeline.webp" width="168" height="168" alt="" loading="lazy" /><span
+                    ><b>Data Pipeline</b>Un logiciel qui transforme des mesures de laboratoire en courbes.</span
+                  ></a
+                >
+              </li>
+              <li>
+                <a href="#cicd"
+                  ><img src="assets/img/mondes/cicd.webp" width="168" height="168" alt="" loading="lazy" /><span
+                    ><b>Chaîne CI/CD</b>Chaque modification du code est testée, vérifiée, puis mise en ligne automatiquement.
+                    <em>Démo à essayer.</em></span
+                  ></a
+                >
+              </li>
+              <li>
+                <a href="#jurassique"
+                  ><img src="assets/img/mondes/jurassique.webp" width="168" height="168" alt="" loading="lazy" /><span
+                    ><b>Le Parc du Jurassique</b>Le logiciel d’un laboratoire de paléontologie, du matériel jusqu’à l’analyse d’ADN.
+                    <em>Démo à essayer.</em></span
+                  ></a
+                >
+              </li>
+              <li>
+                <a href="#prestige"
+                  ><img src="assets/img/mondes/prestige.webp" width="168" height="168" alt="" loading="lazy" /><span
+                    ><b>Prestige Auto</b>Le catalogue en ligne d’un garage de voitures de prestige.</span
+                  ></a
+                >
+              </li>
+              <li>
+                <a href="#bot"
+                  ><img src="assets/img/mondes/bot.webp" width="168" height="168" alt="" loading="lazy" /><span
+                    ><b>Robot de trading</b>Un programme qui suit les marchés, testé sur des données passées.</span
+                  ></a
+                >
+              </li>
+            </ol>
+            <p class="note">
+              Aussi en BUT : une application web d’assurance (Python et MySQL, calcul de vétusté, rapports PDF) et une application mobile
+              Flutter reliée à une base graphe Neo4j par une API Flask.
+            </p>
+          </article>
+          <article id="parcours" class="page">
+            <h2 tabindex="-1">Parcours</h2>
+            <ol class="frise">
+              <li>
+                <time>Dès le 15 février 2027</time>
+                <p><b>Stage de fin d’études, 16 semaines minimum</b>Peut-être chez vous</p>
+              </li>
+              <li>
+                <time>2024 à 2027</time>
+                <p><b>BUT Informatique</b>IUT d’Orléans</p>
+              </li>
+              <li>
+                <time>Juin à août 2026</time>
+                <p><b>Conducteur de ligne de conditionnement</b>Job d’été chez Louis Lemoine, La Selle-sur-le-Bied</p>
+              </li>
+              <li>
+                <time>Avril à juin 2026</time>
+                <p><b>Stage de développeur, en autonomie</b>Centre Hospitalier de Gien</p>
+              </li>
+              <li>
+                <time>2021 à 2024</time>
+                <p><b>Bac général, spécialités maths et physique, mention Bien</b>Lycée Durzy, Villemandeur</p>
+              </li>
+            </ol>
+            <h3>Ce que j’utilise</h3>
+            <dl class="infos">
+              <div>
+                <dt>Langages</dt>
+                <dd>Python, Java, C, C++, C#, JavaScript, TypeScript, PHP, Dart, SQL, Rust</dd>
+              </div>
+              <div>
+                <dt>Back-end</dt>
+                <dd>Flask, Django et .NET, API REST avec connexion JWT ou LDAP</dd>
+              </div>
+              <div>
+                <dt>Interfaces</dt>
+                <dd>Vue 3, React, Tailwind CSS, HTML et CSS, Flutter pour le mobile, PyQt6 pour le bureau</dd>
+              </div>
+              <div>
+                <dt>Données</dt>
+                <dd>MySQL, PostgreSQL, Oracle et PL/SQL, SQLite, Neo4j, pandas, NumPy, Matplotlib, PyTorch</dd>
+              </div>
+              <div>
+                <dt>Sécurité</dt>
+                <dd>Chiffrement AES, échange de clés ECDH, mots de passe hachés, journal d’audit</dd>
+              </div>
+              <div>
+                <dt>Outils</dt>
+                <dd>Git en équipe, Docker, GitHub Actions, tests automatisés, Active Directory, Linux et Windows</dd>
+              </div>
+            </dl>
+            <h3>Langues</h3>
+            <dl class="infos">
+              <div>
+                <dt>Turc</dt>
+                <dd>Bilingue</dd>
+              </div>
+              <div>
+                <dt>Anglais</dt>
+                <dd>Échanges professionnels et lecture technique</dd>
+              </div>
+              <div>
+                <dt>Espagnol</dt>
+                <dd>Lu et écrit</dd>
+              </div>
+            </dl>
+            <h3>Hors du code</h3>
+            <p>
+              Passionné de mécanique et d’automobile. J’analyse aussi les marchés financiers, d’où le robot de trading. Permis B et véhicule
+              personnel.
+            </p>
+          </article>
+          <article id="portail" class="page">
+            <h2 tabindex="-1">Portail Infra</h2>
+            <p class="chapo">L’application qui range et protège les mots de passe des serveurs d’un hôpital.</p>
+            <dl class="infos">
+              <div>
+                <dt>Cadre</dt>
+                <dd>Stage au Centre Hospitalier de Gien</dd>
+              </div>
+              <div>
+                <dt>Quand</dt>
+                <dd>Avril à juin 2026</dd>
+              </div>
+              <div>
+                <dt>Équipe</dt>
+                <dd>Seul, en autonomie</dd>
+              </div>
+              <div>
+                <dt>Outils</dt>
+                <dd>Vue 3, Tailwind CSS, Flask, MySQL, Active Directory, JWT, Docker</dd>
+              </div>
+            </dl>
+            <section class="demo demo--portail" aria-label="Démo de Portail Infra">
+              <h3>Essayez avec chaque rôle</h3>
+              <p class="demo__sous">Le compte est inventé, le chiffrement est réel.</p>
+              <div class="choix" role="group" aria-label="Rôle connecté">
+                <button type="button" aria-pressed="true" data-role="Administrateur">Administrateur</button>
+                <button type="button" aria-pressed="false" data-role="Technicien">Technicien</button>
+                <button type="button" aria-pressed="false" data-role="Lecteur">Lecteur</button>
+              </div>
+              <div class="compte-tech">
+                <p class="compte-tech__nom">svc_sauvegarde</p>
+                <p>SRV-FICHIERS-01, service Informatique</p>
+                <h4>Tel qu’il est stocké en base</h4>
+                <pre data-pwd-cipher>Chiffrement en cours…</pre>
+                <h4>Mot de passe</h4>
+                <p class="mdp">
+                  <span data-pwd aria-live="polite">••••••••••••</span>
+                  <button class="b petit" type="button" data-reveal aria-pressed="false">Afficher le mot de passe</button>
+                </p>
+                <p class="demo__sous" data-why aria-live="polite"></p>
+              </div>
+              <h4>Journal d’audit</h4>
+              <ol class="audit" data-audit></ol>
+            </section>
+            <h3>Le projet</h3>
+            <p>
+              Pendant mon stage, j’ai développé l’application interne qui range les comptes techniques des serveurs par service. Chacun ne
+              voit que ce que son rôle autorise, et chaque action sensible est enregistrée.
+            </p>
             <ul>
-              <li><code>feat/parser-xps</code></li>
-              <li><code>feat/parser-raman</code></li>
-              <li><code>feat/parser-electrochimie</code></li>
-              <li><code>feat/visualisation</code></li>
-              <li><code>feat/build-v2</code></li>
-            </ul>
-            <p class="branches__note">La capture d'écran arrivera ici quand le projet sera terminé.</p>
-          </div>
-        </div>
-      </article>
-      <article id="portail" class="detail" data-detail aria-labelledby="portail-titre" hidden>
-        <div class="detail__title">
-          <span class="app__icon ico--portail" aria-hidden="true"><svg><use href="#i-key"/></svg></span>
-          <div><h2 id="portail-titre" tabindex="-1">Portail Infra</h2><p class="detail__ctx">Stage en autonomie au Centre Hospitalier de Gien, avril à juin 2026</p></div>
-        </div>
-        <div class="detail__body">
-          <div class="detail__text">
-            <p class="app__pitch">Pendant mon stage, j'ai développé l'application interne qui range les comptes techniques des serveurs par service. Chacun ne voit que ce que son rôle autorise, et chaque action sensible est enregistrée.</p>
-            <ul class="app__points">
-              <li>Connexion par l'Active Directory de l'hôpital (LDAP), droits selon le rôle, et une base locale de secours.</li>
-              <li>Mots de passe chiffrés en AES-256, affichés seulement à la demande et tracés dans un journal d'audit.</li>
+              <li>Connexion par l’Active Directory de l’hôpital (LDAP), droits selon le rôle, et une base locale de secours.</li>
+              <li>Mots de passe chiffrés en AES-256, affichés seulement à la demande et tracés dans un journal d’audit.</li>
               <li>API Flask testée, interface en Vue 3, lancement avec Docker Compose.</li>
             </ul>
-            <p class="app__stack">Vue 3, Tailwind CSS, Flask, MySQL, Active Directory, JWT, Docker</p>
-          </div>
-          <div class="demo demo--portail">
-            <div class="demo__head">
-              <p class="demo__title">Essayez avec chaque rôle</p>
-              <p class="demo__note">Compte inventé, vrai chiffrement</p>
-            </div>
-            <div class="seg" role="group" aria-label="Rôle connecté">
-              <button type="button" aria-pressed="true" data-role="Administrateur">Administrateur</button>
-              <button type="button" aria-pressed="false" data-role="Technicien">Technicien</button>
-              <button type="button" aria-pressed="false" data-role="Lecteur">Lecteur</button>
-            </div>
-            <div class="acc">
-              <div class="acc__head">
-                <div>
-                  <p class="acc__name">svc_sauvegarde</p>
-                  <p class="acc__meta">SRV-FICHIERS-01, service Informatique</p>
-                </div>
-                <button class="btn btn--sm btn--portail" type="button" data-reveal aria-pressed="false">Afficher le mot de passe</button>
+            <figure>
+              <img
+                src="assets/img/portail-infra.webp"
+                width="1200"
+                height="637"
+                loading="lazy"
+                decoding="async"
+                alt="La liste des serveurs dans Portail Infra"
+              />
+            </figure>
+          </article>
+          <article id="echecs" class="page">
+            <h2 tabindex="-1">Échecs en réseau</h2>
+            <p class="chapo">Un jeu d’échecs à deux, en ligne, où chaque coup est envoyé chiffré.</p>
+            <dl class="infos">
+              <div>
+                <dt>Cadre</dt>
+                <dd>SAE, un projet encadré du BUT</dd>
               </div>
-              <p class="acc__label">Tel qu'il est stocké en base</p>
-              <p class="acc__cipher" data-pwd-cipher>Chiffrement en cours…</p>
-              <p class="acc__label">Mot de passe</p>
-              <p class="acc__pwd" data-pwd aria-live="polite">••••••••••••</p>
-            </div>
-            <p class="demo__why" data-why aria-live="polite"></p>
-            <p class="demo__label">Journal d'audit</p>
-            <ol class="audit" data-audit>
-              <li><time>09:12</time><span>Administrateur s'est connecté</span></li>
-            </ol>
-          </div>
-        </div>
-      </article>
-      <article id="echecs" class="detail" data-detail aria-labelledby="echecs-titre" hidden>
-        <div class="detail__title">
-          <span class="app__icon ico--echecs" aria-hidden="true"><img src="assets/img/pieces/white-knight.png" alt=""></span>
-          <div><h2 id="echecs-titre" tabindex="-1">Échecs en réseau</h2><p class="detail__ctx">SAE en équipe de quatre, décembre 2025 à janvier 2026</p></div>
-        </div>
-        <div class="detail__body">
-          <div class="detail__text">
-            <p class="app__pitch">Un jeu d'échecs en local ou en ligne contre un autre joueur. Dans l'équipe, je me suis occupé de la partie réseau : le serveur, la mise en relation des joueurs et le chiffrement des échanges.</p>
-            <ul class="app__points">
+              <div>
+                <dt>Quand</dt>
+                <dd>Décembre 2025 à janvier 2026</dd>
+              </div>
+              <div>
+                <dt>Équipe</dt>
+                <dd>Quatre étudiants</dd>
+              </div>
+              <div>
+                <dt>Mon rôle</dt>
+                <dd>Le réseau et le chiffrement</dd>
+              </div>
+              <div>
+                <dt>Outils</dt>
+                <dd>Python, Pygame, sockets, cryptography, SQLite</dd>
+              </div>
+            </dl>
+            <section class="demo demo--echecs" aria-label="Démo des échecs en réseau">
+              <h3>Jouez contre le serveur</h3>
+              <p class="demo__sous">Vous avez les blancs. Chaque coup est vraiment chiffré, dans les deux sens.</p>
+              <div class="partie">
+                <div
+                  class="plateau"
+                  data-board
+                  role="group"
+                  aria-label="Échiquier. Vous jouez les blancs : choisissez une pièce, puis une case."
+                ></div>
+                <div class="fil">
+                  <h4>Votre coup</h4>
+                  <pre data-plain>Choisissez une pièce blanche, les cases possibles s’allument.</pre>
+                  <h4>Ce qu’un espion verrait passer</h4>
+                  <pre data-cipher>Rien pour l’instant.</pre>
+                  <h4>La réponse du serveur</h4>
+                  <pre data-reply aria-live="polite">En attente de votre coup.</pre>
+                  <button class="b petit" type="button" data-reset>Nouvelle partie</button>
+                </div>
+              </div>
+            </section>
+            <h3>Le projet</h3>
+            <p>
+              Un jeu d’échecs en local ou en ligne contre un autre joueur. Dans l’équipe, je me suis occupé de la partie réseau : le
+              serveur, la mise en relation des joueurs et le chiffrement des échanges.
+            </p>
+            <ul>
               <li>Le serveur fait tourner plusieurs parties à la fois et valide chaque coup.</li>
               <li>Chaque joueur échange une clé avec le serveur (ECDH), puis tous les messages passent chiffrés en AES-GCM.</li>
             </ul>
-            <p class="app__stack">Python, Pygame, sockets, cryptography, SQLite</p>
-          </div>
-          <div class="demo demo--echecs">
-            <div class="demo__head">
-              <p class="demo__title">Jouez contre le serveur</p>
-              <p class="demo__note">Vous avez les blancs</p>
-            </div>
-            <div class="chess">
-              <div class="board" data-board role="group" aria-label="Échiquier. Vous jouez les blancs : choisissez une pièce, puis une case."></div>
-              <div class="wire">
-                <p class="demo__label">Votre coup</p>
-                <pre data-plain>Choisissez une pièce blanche, les cases possibles s'allument.</pre>
-                <p class="demo__label">Ce qu'un espion verrait passer</p>
-                <pre class="wire__cipher" data-cipher>Rien pour l'instant.</pre>
-                <p class="demo__label">La réponse du serveur</p>
-                <pre data-reply aria-live="polite">En attente de votre coup.</pre>
-                <button class="btn btn--sm btn--echecs" type="button" data-reset>Nouvelle partie</button>
+            <figure>
+              <img
+                src="assets/img/echecs.webp"
+                width="900"
+                height="897"
+                loading="lazy"
+                decoding="async"
+                alt="Une partie en cours dans l’application"
+              />
+            </figure>
+          </article>
+          <article id="pipeline" class="page">
+            <h2 tabindex="-1">Data Pipeline</h2>
+            <p class="chapo">Un logiciel qui transforme des mesures de laboratoire en courbes.</p>
+            <dl class="infos">
+              <div>
+                <dt>Cadre</dt>
+                <dd>SAE, un projet encadré de BUT 3</dd>
               </div>
-            </div>
-          </div>
-        </div>
-      </article>
-      <article id="cicd" class="detail" data-detail aria-labelledby="cicd-titre" hidden>
-        <div class="detail__title">
-          <span class="app__icon ico--cicd" aria-hidden="true"><svg><use href="#i-flow"/></svg></span>
-          <div><h2 id="cicd-titre" tabindex="-1">Chaîne CI/CD</h2><p class="detail__ctx">Module automatisation de BUT 3, septembre à octobre 2026</p></div>
-        </div>
-        <div class="detail__body">
-          <div class="detail__text">
-            <p class="app__pitch">Une application de tâches (React, .NET et MariaDB) équipée d'une chaîne automatique : chaque modification est testée et scannée, puis déployée seulement si tout est au vert.</p>
-            <ul class="app__points">
-              <li>Images Docker optimisées : le build est passé de 3 min 40 à 48 s.</li>
-              <li>Lint, tests unitaires et d'intégration, scan de sécurité avec Trivy.</li>
-              <li>Déploiement en test puis en production, vérifié par un test de fumée.</li>
+              <div>
+                <dt>Quand</dt>
+                <dd>Depuis septembre 2026, en cours</dd>
+              </div>
+              <div>
+                <dt>Équipe</dt>
+                <dd>En équipe</dd>
+              </div>
+              <div>
+                <dt>Outils</dt>
+                <dd>Python, PyQt6, Pandas, PostgreSQL, SQLAlchemy, PyInstaller</dd>
+              </div>
+            </dl>
+
+            <h3>Le projet</h3>
+            <p>
+              Notre SAE de 3e année : une application de bureau qui importe les mesures de trois appareils de laboratoire (XPS, Raman et
+              électrochimie), les range dans une base PostgreSQL et les affiche en courbes.
+            </p>
+            <ul>
+              <li>Interface PyQt6, lecture des fichiers avec Pandas, base gérée par SQLAlchemy et Alembic.</li>
+              <li>Rôles, journal des actions, et exécutables pour Windows, macOS et Linux.</li>
             </ul>
-            <p class="app__stack">GitHub Actions, Docker, .NET, React, Trivy</p>
-          </div>
-          <div class="demo demo--cicd">
-            <div class="demo__head">
-              <p class="demo__title">Rejouez un vrai déploiement</p>
-              <p class="demo__note">12 octobre 2026, en accéléré</p>
-            </div>
-            <div class="seg seg--dark" role="group" aria-label="Run à rejouer">
-              <button type="button" aria-pressed="true" data-run-pick="ok">Le run réussi</button>
-              <button type="button" aria-pressed="false" data-run-pick="ko">Celui qui a échoué</button>
-            </div>
-            <div class="flow" data-flow aria-hidden="true"></div>
-            <p class="flow__log" data-flow-log aria-live="polite">Prêt à rejouer.</p>
-            <div class="flow__foot">
-              <button class="btn btn--sm btn--cicd" type="button" data-run-play>Lancer le replay</button>
-              <p class="flow__clock"><span data-flow-clock>0:00</span> sur <span data-flow-total>3:52</span></p>
-            </div>
-          </div>
-        </div>
-      </article>
-      <article id="jurassique" class="detail" data-detail aria-labelledby="jura-titre" hidden>
-        <div class="detail__title">
-          <span class="app__icon ico--jura" aria-hidden="true"><svg><use href="#i-dna"/></svg></span>
-          <div><h2 id="jura-titre" tabindex="-1">Le Parc du Jurassique</h2><p class="detail__ctx">SAE en équipe de quatre, septembre à décembre 2025</p></div>
-        </div>
-        <div class="detail__body">
-          <div class="detail__text">
-            <p class="app__pitch">L'application de gestion d'un laboratoire de paléontologie inventé : le matériel, le personnel, les fouilles, le budget, et l'analyse des échantillons d'ADN.</p>
-            <ul class="app__points">
+            <p class="note">Projet en cours : la capture d’écran arrivera quand il sera terminé.</p>
+          </article>
+          <article id="cicd" class="page">
+            <h2 tabindex="-1">Chaîne CI/CD</h2>
+            <p class="chapo">Chaque modification du code est testée, vérifiée, puis mise en ligne automatiquement.</p>
+            <dl class="infos">
+              <div>
+                <dt>Cadre</dt>
+                <dd>Module automatisation de BUT 3</dd>
+              </div>
+              <div>
+                <dt>Quand</dt>
+                <dd>Septembre à octobre 2026</dd>
+              </div>
+              <div>
+                <dt>Outils</dt>
+                <dd>GitHub Actions, Docker, .NET, React, Trivy</dd>
+              </div>
+            </dl>
+            <section class="demo demo--cicd" aria-label="Démo de la chaîne CI/CD">
+              <h3>Rejouez un vrai déploiement</h3>
+              <p class="demo__sous">Ceux du 12 octobre 2026, en accéléré.</p>
+              <div class="choix" role="group" aria-label="Déploiement à rejouer">
+                <button type="button" aria-pressed="true" data-run-pick="ok">Celui qui a réussi</button>
+                <button type="button" aria-pressed="false" data-run-pick="ko">Celui qui a échoué</button>
+              </div>
+              <div class="chaine" data-flow aria-hidden="true"></div>
+              <pre class="sortie" data-flow-log aria-live="polite">Prêt à rejouer.</pre>
+              <p class="demo__pied">
+                <button class="b petit" type="button" data-run-play>Lancer</button
+                ><span class="chrono"><span data-flow-clock>0:00</span> sur <span data-flow-total>3:52</span></span>
+              </p>
+            </section>
+            <h3>Le projet</h3>
+            <p>
+              Une application de tâches (React, .NET et MariaDB) équipée d’une chaîne automatique : chaque modification est testée et
+              scannée, puis déployée seulement si tout est au vert.
+            </p>
+            <ul>
+              <li>Images Docker optimisées : la construction est passée de 3 min 40 à 48 s.</li>
+              <li>Qualité du code, tests unitaires et d’intégration, scan de sécurité avec Trivy.</li>
+              <li>Déploiement en test puis en production, avec une dernière vérification une fois en ligne.</li>
+            </ul>
+          </article>
+          <article id="jurassique" class="page">
+            <h2 tabindex="-1">Le Parc du Jurassique</h2>
+            <p class="chapo">Le logiciel d’un laboratoire de paléontologie, du matériel jusqu’à l’analyse d’ADN.</p>
+            <dl class="infos">
+              <div>
+                <dt>Cadre</dt>
+                <dd>SAE, un projet encadré du BUT</dd>
+              </div>
+              <div>
+                <dt>Quand</dt>
+                <dd>Septembre à décembre 2025</dd>
+              </div>
+              <div>
+                <dt>Équipe</dt>
+                <dd>Quatre étudiants</dd>
+              </div>
+              <div>
+                <dt>Outils</dt>
+                <dd>Flask, SQLAlchemy, MySQL, Jinja, Pytest</dd>
+              </div>
+            </dl>
+            <section class="demo demo--jura" aria-label="Démo du Parc du Jurassique">
+              <h3>Analysez un échantillon d’ADN</h3>
+              <p class="demo__sous" data-dna-file>Tiré au hasard, ou à partir de votre fichier.</p>
+              <div class="bases" data-dna-bars>
+                <div><span>A</span><i style="--v: 0"></i><b>0 %</b></div>
+                <div><span>C</span><i style="--v: 0"></i><b>0 %</b></div>
+                <div><span>G</span><i style="--v: 0"></i><b>0 %</b></div>
+                <div><span>T</span><i style="--v: 0"></i><b>0 %</b></div>
+              </div>
+              <h4>Début de la séquence</h4>
+              <pre class="sequence" data-dna-seq>Lancez l’analyse pour voir la séquence.</pre>
+              <p class="demo__pied">
+                <button class="b petit" type="button" data-dna>Analyser un échantillon</button
+                ><label class="b petit creux">Utiliser mon fichier<input type="file" accept=".adn,.txt,.fasta,.fa" data-dna-input /></label>
+              </p>
+              <p class="demo__sous" data-dna-msg aria-live="polite"></p>
+            </section>
+            <h3>Le projet</h3>
+            <p>
+              L’application de gestion d’un laboratoire de paléontologie inventé : le matériel, le personnel, les fouilles, le budget, et
+              l’analyse des échantillons d’ADN.
+            </p>
+            <ul>
               <li>Back-end Flask et SQLAlchemy sur MySQL, avec comptes et rôles.</li>
-              <li>Import de fichiers d'ADN d'environ un million de bases.</li>
+              <li>Import de fichiers d’ADN d’environ un million de bases.</li>
               <li>Travail en équipe avec branches et revues de pull requests.</li>
             </ul>
-            <p class="app__stack">Flask, SQLAlchemy, MySQL, Jinja, Pytest</p>
-          </div>
-          <div class="demo demo--jura">
-            <div class="demo__head">
-              <p class="demo__title">Analysez un échantillon</p>
-              <p class="demo__note">Au hasard, ou votre fichier</p>
-            </div>
-            <p class="dna__file" data-dna-file>Aucun échantillon importé</p>
-            <div class="dna__bars" data-dna-bars>
-              <div><span>A</span><i style="--v: 0"></i><b>0 %</b></div>
-              <div><span>C</span><i style="--v: 0"></i><b>0 %</b></div>
-              <div><span>G</span><i style="--v: 0"></i><b>0 %</b></div>
-              <div><span>T</span><i style="--v: 0"></i><b>0 %</b></div>
-            </div>
-            <p class="demo__label">Début de la séquence</p>
-            <pre class="dna__seq" data-dna-seq>Importez un échantillon pour voir sa séquence.</pre>
-            <div class="dna__actions">
-              <button class="btn btn--sm btn--jura" type="button" data-dna>Importer un échantillon</button>
-              <label class="btn btn--sm btn--jura-ghost">Utiliser mon fichier<input type="file" accept=".adn,.txt,.fasta,.fa" data-dna-input hidden></label>
-            </div>
-            <p class="demo__why" data-dna-msg aria-live="polite"></p>
-          </div>
-        </div>
-      </article>
-      <article id="prestige" class="detail" data-detail aria-labelledby="prestige-titre" hidden>
-        <div class="detail__title">
-          <span class="app__icon ico--prestige" aria-hidden="true"><svg><use href="#i-car"/></svg></span>
-          <div><h2 id="prestige-titre" tabindex="-1">Prestige Auto</h2><p class="detail__ctx">Module web en binôme, mars à avril 2026</p></div>
-        </div>
-        <div class="detail__body">
-          <div class="detail__text">
-            <p class="app__pitch">Le catalogue d'un garage de voitures de prestige, en JavaScript sans framework. Le sujet tombait bien : j'adore les voitures.</p>
-            <ul class="app__points">
+            <figure>
+              <img
+                src="assets/img/jurassique.webp"
+                width="1200"
+                height="606"
+                loading="lazy"
+                decoding="async"
+                alt="L’accueil de l’application du laboratoire"
+              />
+            </figure>
+          </article>
+          <article id="prestige" class="page">
+            <h2 tabindex="-1">Prestige Auto</h2>
+            <p class="chapo">Le catalogue en ligne d’un garage de voitures de prestige.</p>
+            <dl class="infos">
+              <div>
+                <dt>Cadre</dt>
+                <dd>Module web du BUT</dd>
+              </div>
+              <div>
+                <dt>Quand</dt>
+                <dd>Mars à avril 2026</dd>
+              </div>
+              <div>
+                <dt>Équipe</dt>
+                <dd>En binôme</dd>
+              </div>
+              <div>
+                <dt>Outils</dt>
+                <dd>JavaScript, json-server, Rollup</dd>
+              </div>
+            </dl>
+            <figure>
+              <img
+                src="assets/img/prestige-auto.webp"
+                width="1200"
+                height="758"
+                loading="lazy"
+                decoding="async"
+                alt="L’accueil de Prestige Auto, avec les dernières voitures arrivées"
+              />
+            </figure>
+            <h3>Le projet</h3>
+            <p>
+              Le catalogue d’un garage de voitures de prestige, en JavaScript sans framework. Le sujet tombait bien : j’adore les voitures.
+            </p>
+            <ul>
               <li>Un routeur fait maison, des filtres, des favoris et des avis.</li>
-              <li>Les images se chargent à l'affichage, et le tout est empaqueté avec Rollup.</li>
+              <li>Les images se chargent à l’affichage, et le tout est empaqueté avec Rollup.</li>
             </ul>
-            <p class="app__stack">JavaScript, json-server, Rollup</p>
-          </div>
-          <figure class="shot">
-            <img src="assets/img/prestige-auto.webp" width="1200" height="758" loading="lazy" decoding="async" alt="Accueil de Prestige Auto Orléans avec les dernières voitures arrivées.">
-          </figure>
-        </div>
-      </article>
-      <article id="bot" class="detail" data-detail aria-labelledby="bot-titre" hidden>
-        <div class="detail__title">
-          <span class="app__icon ico--bot" aria-hidden="true"><svg><use href="#i-candles"/></svg></span>
-          <div><h2 id="bot-titre" tabindex="-1">Robot de trading</h2><p class="detail__ctx">Projet perso, automne 2026</p></div>
-        </div>
-        <div class="detail__body">
-          <div class="detail__text">
-            <p class="app__pitch">Pour le plaisir, à côté des cours : un robot pour MetaTrader 5, écrit en MQL5. Le plus gros du travail a été de le tester sérieusement.</p>
-            <ul class="app__points">
+          </article>
+          <article id="bot" class="page">
+            <h2 tabindex="-1">Robot de trading</h2>
+            <p class="chapo">Un programme qui suit les marchés, testé sur des données passées.</p>
+            <dl class="infos">
+              <div>
+                <dt>Cadre</dt>
+                <dd>Projet perso, à côté des cours</dd>
+              </div>
+              <div>
+                <dt>Quand</dt>
+                <dd>Automne 2026</dd>
+              </div>
+              <div>
+                <dt>Outils</dt>
+                <dd>MQL5, Python</dd>
+              </div>
+            </dl>
+            <section class="demo demo--bot" aria-label="Résultats des tests du robot">
+              <h3>301 trades testés, de 2022 à 2026</h3>
+              <p class="demo__sous" data-chart-aide>Survolez la courbe.</p>
+              <div class="courbe" data-chart>
+                <svg
+                  data-chart-svg
+                  role="img"
+                  aria-label="Gains cumulés du robot sur des données passées : de 0 à environ 114 R entre 2022 et 2026, sur 301 trades."
+                ></svg>
+                <p class="courbe__bulle" data-chart-tip hidden></p>
+              </div>
+              <p class="demo__sous">
+                1 R, c’est la somme risquée sur un trade. Ce sont des tests sur des données passées, pas de l’argent réel : ils ne
+                garantissent rien pour la suite.
+              </p>
+            </section>
+            <h3>Le projet</h3>
+            <p>Un robot pour MetaTrader 5, écrit en MQL5. Le plus gros du travail a été de le tester sérieusement.</p>
+            <ul>
               <li>Plus de 60 variantes essayées, chacune notée dans un journal.</li>
               <li>Chaque règle vérifiée sur une période mise de côté pendant la mise au point.</li>
-              <li>Scripts Python d'analyse, et simulation Monte-Carlo.</li>
+              <li>Scripts Python d’analyse, et simulation Monte-Carlo.</li>
             </ul>
-            <p class="app__stack">MQL5, Python</p>
-          </div>
-          <div class="demo demo--bot">
-            <div class="demo__head">
-              <p class="demo__title">301 trades testés de 2022 à 2026</p>
-              <p class="demo__note">Survolez la courbe</p>
-            </div>
-            <div class="chart" data-chart>
-              <svg data-chart-svg role="img" aria-label="Gains cumulés du robot en backtest : de 0 à environ 114 R entre 2022 et 2026, sur 301 trades."></svg>
-              <p class="chart__tip" data-chart-tip hidden></p>
-            </div>
-            <dl class="kpis">
-              <div><dt>Trades gagnants</dt><dd>43 %</dd></div>
-              <div><dt>Gain moyen</dt><dd>+0,38 R</dd></div>
-              <div><dt>Années positives</dt><dd>5 sur 5</dd></div>
-              <div><dt>Pire baisse</dt><dd>environ 10 R</dd></div>
-            </dl>
-            <p class="demo__why">1 R, c'est la somme risquée sur un trade. Ce sont des tests sur des données passées, pas de l'argent réel : ils ne garantissent rien pour la suite.</p>
+          </article>
+          <div class="fiche__suite">
+            <button class="b creux petit" type="button" data-fiche="-1"><small>Précédent :</small><span></span></button
+            ><button class="b creux petit" type="button" data-fiche="1"><small>Suivant :</small><span></span></button>
           </div>
         </div>
-      </article>
+      </aside>
+      <p class="bulle" aria-hidden="true"></p>
+      <p class="annonce" role="status" aria-live="polite"></p>
     </div>
-  </dialog>
 
-  <p class="toast" data-toast role="status" aria-live="polite"></p>
-
-  <script src="assets/vendor/chess.global.js" defer></script>
-  <script src="assets/js/data.js" defer></script>
-  <script src="assets/js/main.js" defer></script>
-</body>
+    <noscript><link rel="stylesheet" href="assets/css/sans-js.css" /></noscript>
+    <script src="assets/js/site.js" type="module"></script>
+  </body>
 </html>

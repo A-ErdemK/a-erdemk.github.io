@@ -2,31 +2,31 @@
 
 Mon portfolio, en ligne sur https://a-erdemk.github.io.
 
-Site statique fait main (HTML, CSS, JavaScript, sans framework ni étape de build), pour GitHub Pages. Il marche aussi en ouvrant `index.html` directement depuis le disque.
+Chaque projet est un petit monde en 3D. On passe de l'un à l'autre avec la molette, le doigt ou le clavier, et une fiche donne le détail. C'est un site statique pour GitHub Pages : HTML, CSS, JavaScript et three.js, sans étape de build.
 
-## Comment il est fait
+## Organisation
 
-- Une seule page : présentation, carte de stage, projets, parcours, contact. Le CV en PDF est dans `assets/cv-erdem-kurac.pdf`.
-- « Hors du code » : un compte-tours qu'on fait monter en maintenant un bouton (souris, doigt ou clavier), pour la passion de la mécanique et de l'automobile.
-- Deux thèmes, selon l'ordinateur du visiteur ou le bouton en haut : « Labo » en sombre, avec le jeu de la vie de Conway en fond (la souris sème des cellules, un clic en lâche une poignée), et « Métro » en clair, avec un plan de lignes de métro dont les stations portent le nom des projets. Le fond est dessiné dans un `<canvas>`, se met en pause quand l'onglet est caché et reste fixe si le système demande moins d'animations.
-- Les projets sont des cartes. Un clic ouvre la fiche dans un panneau (`<dialog>`) qui glisse depuis la droite. Chaque fiche a sa propre adresse (`#portail`, `#echecs`…) et le bouton retour du navigateur la referme.
+| Fichier | Rôle |
+| --- | --- |
+| `index.html` | Tout le contenu : les neuf étapes et les fiches |
+| `assets/js/site.js` | La visite : gestes, clavier, fiches, légendes, finesse de l'image |
+| `assets/js/demos.js` | Les démos à essayer dans les fiches |
+| `assets/js/data.js` | Les données réelles des démos |
+| `assets/js/scene/stage.js` | Le rendu : ombres, lissage, outils de géométrie |
+| `assets/js/scene/matiere.js` | Les matières, le ciel et les nuages |
+| `assets/js/scene/objets.js`, `voiture.js` | Les objets posés sur les mondes |
+| `assets/js/scene/mondes.js` | La Terre, les sept mondes et la caméra |
+| `assets/img/etapes/` | Une image fixe par étape, en version large et téléphone |
 
-Quatre projets ont une démo qui marche dans la page :
+Les mondes sont construits en code, sans modèle 3D à télécharger. La finesse de l'image s'adapte à la carte graphique du visiteur. L'image fixe de l'étape s'affiche pendant le chargement, ou à la place de la 3D si le navigateur ne la gère pas. Sans JavaScript, la page se lit de haut en bas.
 
-- Portail Infra : changer de rôle, le mot de passe est vraiment chiffré en AES-256-CBC puis déchiffré à la demande, avec le journal d'audit.
-- Échecs en réseau : jouer contre le « serveur », coups légaux grâce à chess.js, échange ECDH et messages chiffrés en AES-GCM dans les deux sens (WebCrypto).
-- Chaîne CI/CD : replay accéléré de deux vrais runs GitHub Actions du 12 octobre 2026 (un réussi, un en échec au test de fumée).
+## Démos
+
+- Portail Infra : trois rôles, un mot de passe chiffré en AES-256-CBC et déchiffré à la demande, un journal d'audit.
+- Échecs en réseau : une partie contre le serveur, coups vérifiés par chess.js, clé échangée en ECDH et messages chiffrés en AES-GCM.
+- Chaîne CI/CD : deux vrais déploiements GitHub Actions du 12 octobre 2026 rejoués en accéléré, un réussi et un en échec.
 - Parc du Jurassique : composition d'un échantillon d'ADN tiré au hasard ou d'un fichier du visiteur.
-
-Le robot de trading a une courbe interactive des 301 trades du backtest.
-
-## Données
-
-`assets/js/data.js` contient les données réelles des démos : runs CI extraits de l'API GitHub, courbe du backtest extraite de `docs/img/equity_curve.svg` du dépôt du robot.
-
-## Ajouter un projet
-
-Dans `index.html` : une carte `<li class="grid__item" data-cats="..."><a class="card" data-project="id">` dans la grille, et un `<article id="id" class="detail" data-detail hidden>` dans le panneau. Ajouter ensuite `id` au tableau `ORDER` de `assets/js/main.js`.
+- Robot de trading : la courbe des 301 trades du test sur données passées.
 
 ## Lancer en local
 
@@ -38,4 +38,4 @@ Puis ouvrir http://localhost:8000.
 
 ## Crédits
 
-chess.js (licence BSD-2, `assets/vendor/chess.js.LICENSE.txt`). Pièces d'échecs reprises du projet SAE 3.01. Polices Geist, Geist Mono et Bricolage Grotesque (Google Fonts).
+three.js (MIT), chess.js (BSD-2), police Archivo (OFL). Les licences sont à côté des fichiers. Les pièces d'échecs viennent du projet SAE 3.01.
